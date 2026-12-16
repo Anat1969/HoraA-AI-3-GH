@@ -10,10 +10,13 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const cloud = new Map();
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 let failed = 0;
+const leaks = [];
 const ok = (cond, name) => { console.log(`${cond ? 'עבר ' : 'נכשל'} ${name}`); if (!cond) failed++; };
 
 async function device(browser, viewport) {
   const ctx = await browser.newContext({ viewport, locale: 'he-IL', deviceScaleFactor: 1 });
+  // שער: שום בקשה לא מגיעה לענן האמיתי. נרשם ראשון, ולכן נתפס רק מה שאף דמה לא תפס.
+  await ctx.route(/supabase\.co/, (r) => { leaks.push(r.request().url()); return r.abort(); });
   await ctx.route('**/ai-menu.js', (r) => r.fulfill({ path: path.join(__dirname, 'ai-menu.local.js'), contentType: 'application/javascript' }));
   await ctx.route('**/cover.js', (r) => r.fulfill({ path: path.join(__dirname, 'cover.local.js'), contentType: 'application/javascript' }));
   await ctx.route('**/functions/v1/horaa-upload', (r) => r.fulfill({ json: { path: `x/${Date.now()}.png`, token: 't' } }));
@@ -175,6 +178,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   const errors = [...a.errors, ...b.errors, ...c.errors];
   ok(errors.length === 0, `בלי שגיאות בדפדפן ${errors.join(' | ')}`);
   await browser.close();
+  ok(leaks.length === 0, `אף בקשה לא הגיעה לענן האמיתי ${leaks.slice(0, 3).join(' | ')}`);
   console.log(failed ? `נכשלו ${failed} בדיקות` : 'כל הבדיקות עברו');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
