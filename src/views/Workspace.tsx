@@ -1,6 +1,7 @@
 // מערך השיעור: רשימת החלקים בטור צד, והחלק הנבחר כגיליון גדול. הכול נערך בלחיצה.
 import { useState } from 'react';
-import { actions, uid, type DemoLink, type Item, type Tip } from '../store';
+import { actions, uid, type DemoLink, type FileRef, type Item, type Tip } from '../store';
+import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
 import { Editable, Icon, IconButton, Marks, safeUrl, two } from '../ui';
 
@@ -86,6 +87,7 @@ function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
+  const [shown, setShown] = useState<FileRef | null>(null);
   const setLinks = (next: DemoLink[]) => actions.patch(part.id, { links: next });
   const setTips = (next: Tip[]) => actions.patch(part.id, { tips: next });
   const addTip = () => {
@@ -141,6 +143,8 @@ function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
           })}
         </ul>
         {!readOnly && <button type="button" className="press add" onClick={() => setLinks([...links, { id: uid(), label: '', url: '' }])}><Icon name="plus" size={15} />קישור להדגמה</button>}
+        <Files itemId={part.id} readOnly={readOnly} onShow={setShown} />
+        {shown && <FileDialog file={shown} onClose={() => setShown(null)} />}
       </div>
 
       <div className="block tips">

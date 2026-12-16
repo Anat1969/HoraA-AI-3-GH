@@ -2,8 +2,9 @@
 // כל שינוי מוצג מיד, נשלח לענן מיד, ומה שלא הגיע נשלח שוב בפתיחה הבאה.
 import { useSyncExternalStore } from 'react';
 
-const API = 'https://ktqmwpbzcnzkhjskqisy.supabase.co/rest/v1';
-const KEY = 'sb_publishable_IkreG7naPa1h-d4kGp1gpA_sLU4tg5q';
+export const SUPA = 'https://ktqmwpbzcnzkhjskqisy.supabase.co';
+const API = `${SUPA}/rest/v1`;
+export const KEY = 'sb_publishable_IkreG7naPa1h-d4kGp1gpA_sLU4tg5q';
 const CACHE = 'horaa.items.v1';
 const QUEUE = 'horaa.pending.v1';
 export const COURSE_ID = '00000000-0000-4000-8000-000000000001';
@@ -11,7 +12,8 @@ export const COURSE_ID = '00000000-0000-4000-8000-000000000001';
 export type Kind = 'course' | 'lesson' | 'part';
 export interface DemoLink { id: string; label: string; url: string }
 export interface Tip { id: string; text: string }
-export interface ItemData { title?: string; note?: string; idea?: string; links?: DemoLink[]; tips?: Tip[] }
+export interface FileRef { id: string; name: string; path: string; type: string; size: number }
+export interface ItemData { title?: string; note?: string; idea?: string; links?: DemoLink[]; tips?: Tip[]; files?: FileRef[]; haiku?: string; vision?: string; goal?: string }
 export interface Item {
   id: string;
   kind: Kind;
@@ -33,6 +35,7 @@ let pending: Record<string, Pending> = read<Record<string, Pending>>(QUEUE, {});
 const listeners = new Set<() => void>();
 let timer: number | undefined;
 let flushing = false;
+let edits = 0; // כל שינוי מקומי מקדם את המונה, כדי שטעינה שיצאה לפניו לא תדרוס אותו
 
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -52,10 +55,12 @@ async function rpc(name: string, body: unknown, keepalive = false) {
 }
 
 export async function load() {
+  const startedAt = edits;
   try {
     const res = await fetch(`${API}/horaa_items?select=id,kind,parent_id,position,data,deleted_at`, { headers });
     if (!res.ok) throw new Error(String(res.status));
     const rows = (await res.json()) as Item[];
+    if (edits !== startedAt || flushing) { schedule(0); return; }
     const next: Record<string, Item> = {};
     for (const r of rows) next[r.id] = r;
     // מה שעוד לא הגיע לענן גובר על העותק שבענן.
@@ -89,6 +94,7 @@ async function flush(keepalive = false) {
       if (p.save) await rpc('horaa_save', { p_id: it.id, p_kind: it.kind, p_parent: it.parent_id, p_position: it.position, p_data: it.data }, keepalive);
       if (p.del) await rpc('horaa_remove', { p_id: it.id, p_deleted: !!it.deleted_at }, keepalive);
       if (pending[id] && pending[id].v === v) delete pending[id];
+      edits++;
     } catch { failed = true; }
   }
   flushing = false;
@@ -96,6 +102,16 @@ async function flush(keepalive = false) {
   if (failed) { set({ save: 'error' }); schedule(5000); }
   else if (Object.keys(pending).length) schedule(200);
   else set({ save: 'saved', savedAt: Date.now() });
+}
+
+/** שולח עכשיו את כל מה שממתין, ומחכה שיגיע. נדרש לפני העלאת קובץ לפריט חדש. */
+export async function flushNow() {
+  window.clearTimeout(timer);
+  for (let i = 0; i < 20 && (flushing || Object.keys(pending).length); i++) {
+    if (!flushing) await flush();
+    else await new Promise((r) => setTimeout(r, 150));
+  }
+  return !Object.keys(pending).length;
 }
 
 function mark(id: string, what: 'save' | 'del') {
@@ -109,6 +125,7 @@ function mark(id: string, what: 'save' | 'del') {
 export const uid = () => crypto.randomUUID();
 
 function put(item: Item, what: 'save' | 'del' = 'save') {
+  edits++;
   set({ items: { ...state.items, [item.id]: item }, save: 'saving' });
   mark(item.id, what);
 }
@@ -146,6 +163,7 @@ export const actions = {
   remove(id: string, deleted: boolean) {
     const it = state.items[id];
     if (!it) return;
+    edits++;
     set({ items: { ...state.items, [id]: { ...it, deleted_at: deleted ? new Date().toISOString() : null } }, save: 'saving' });
     mark(id, 'del');
   },

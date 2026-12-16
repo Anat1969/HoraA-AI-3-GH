@@ -20,6 +20,16 @@ const paths: Record<string, ReactNode> = {
   prev: <path d="M9 5l7 7-7 7" />,
   restore: <><path d="M4 12a8 8 0 1 0 2.500-5.800" /><path d="M4 4v5h5" /></>,
   full: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  image: <><rect x="3" y="4" width="18" height="16" /><path d="M3 16l5-5 4 4 3-3 6 6" /><path d="M15 9h.01" /></>,
+  video: <><rect x="3" y="5" width="13" height="14" /><path d="M16 10l5-3v10l-5-3z" /></>,
+  audio: <path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" />,
+  doc: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></>,
+  slides: <><rect x="3" y="4" width="18" height="12" /><path d="M7 12V9M12 12V8M17 12v-2M12 16v4M8 20h8" /></>,
+  file: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /></>,
+  upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
+  download: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />,
+  share: <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 11v9h14v-9" /></>,
+  cover: <><rect x="4" y="3" width="16" height="18" /><path d="M8 3v18M12 9h4" /></>,
   embed: <><rect x="3" y="4" width="18" height="16" /><path d="M3 9h18" /></>,
 };
 
@@ -56,7 +66,7 @@ export interface Fill { idea: boolean; demo: number; tips: number }
 export function fillOf(part: Item): Fill {
   return {
     idea: !!part.data.idea?.trim(),
-    demo: (part.data.links || []).filter((l) => safeUrl(l.url)).length,
+    demo: (part.data.links || []).filter((l) => safeUrl(l.url)).length + (part.data.files || []).length,
     tips: (part.data.tips || []).filter((t) => t.text.trim()).length,
   };
 }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { actions, children, COURSE_ID, load, useStore, type Item } from './store';
 import { Icon } from './ui';
-import { go, parse, readOnly, type Route } from './route';
+import { go, onRoute, parse, readOnly, type Route } from './route';
 import { CourseMap } from './views/CourseMap';
 import { Workspace } from './views/Workspace';
 import { Present } from './views/Present';
 import { Trash } from './views/Trash';
+import { Cover } from './views/Cover';
+import { Open } from './views/Open';
 
 declare const __COMMIT__: string;
 const SESSION = 'https://claude.ai/code/session_018qeN199oZVyz4X47zbUsny';
@@ -27,9 +29,7 @@ export default function App() {
 
   useEffect(() => {
     void load();
-    const on = () => setRoute(parse());
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    return onRoute(() => setRoute(parse()));
   }, []);
 
   const lessons = useMemo(() => children(st.items, 'lesson', null), [st.items]);
@@ -100,11 +100,12 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-in">
-          <a className="brand" href="#/" title="מפת הקורס">
+          <a className="brand" href="#/" title="כריכה">
             <img src="/icon.svg" alt="" />
             <span>{title || 'AI לאדריכלים'}</span>
           </a>
           <nav className="tabs" aria-label="תצוגות">
+            {tab('open', 'idea', 'פתיחה')}
             {tab('map', 'map', 'מפת הקורס')}
             {tab('work', 'sheet', 'מערך השיעור', !lesson)}
             {tab('present', 'present', 'הקרנה', !part)}
@@ -119,7 +120,11 @@ export default function App() {
         </div>
       </header>
 
-      {route.view === 'map' || !lesson ? (
+      {route.view === 'cover' ? (
+        <Cover items={st.items} lessons={lessons} />
+      ) : route.view === 'open' ? (
+        <Open items={st.items} lessons={lessons} />
+      ) : route.view === 'map' || !lesson ? (
         <CourseMap items={st.items} lessons={lessons} loaded={st.loaded} onAddLesson={addLesson} onAddPart={addPart} />
       ) : (
         <Workspace items={st.items} lessons={lessons} lesson={lesson} parts={parts} part={part} onAddLesson={addLesson} onAddPart={addPart} onRemove={remove} />

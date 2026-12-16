@@ -1,6 +1,7 @@
 // מצב הקרנה: חלק אחד על כל המסך. מלמדים מתוך השלד עצמו.
 import { useEffect, useState } from 'react';
-import type { Item } from '../store';
+import type { FileRef, Item } from '../store';
+import { canShow, FileView, fileUrl, kindIcon } from '../files';
 import { go } from '../route';
 import { Icon, IconButton, safeUrl, two } from '../ui';
 
@@ -9,15 +10,16 @@ interface Props { lesson: Item; lessonIndex: number; parts: Item[]; part?: Item 
 export function Present({ lesson, lessonIndex, parts, part }: Props) {
   const [tipsOn, setTipsOn] = useState(false);
   const [embed, setEmbed] = useState<string | null>(null);
+  const [file, setFile] = useState<FileRef | null>(null);
   const i = part ? parts.indexOf(part) : -1;
-  const to = (n: number) => { if (parts[n]) { setEmbed(null); go({ view: 'present', lesson: lesson.id, part: parts[n].id }); } };
+  const to = (n: number) => { if (parts[n]) { setEmbed(null); setFile(null); go({ view: 'present', lesson: lesson.id, part: parts[n].id }); } };
   const exit = () => go({ view: 'work', lesson: lesson.id, part: part?.id });
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); to(i + 1); }
       if (e.key === 'ArrowRight' || e.key === 'PageUp') { e.preventDefault(); to(i - 1); }
-      if (e.key === 'Escape') { if (embed) setEmbed(null); else exit(); }
+      if (e.key === 'Escape') { if (embed || file) { setEmbed(null); setFile(null); } else exit(); }
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
@@ -25,10 +27,11 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
 
   if (!part) return null;
   const links = (part.data.links || []).filter((l) => safeUrl(l.url));
+  const files = part.data.files || [];
   const tips = (part.data.tips || []).filter((t) => t.text.trim());
 
   return (
-    <div className={embed ? 'present with-embed' : 'present'}>
+    <div className={embed || file ? 'present with-embed' : 'present'}>
       <header className="present-bar">
         <span className="label">שיעור <span className="num">{two(lessonIndex + 1)}</span></span>
         <span className="present-lesson">{lesson.data.title}</span>
@@ -43,17 +46,22 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
           <span className="num big-n">{two(i + 1)}</span>
           <h1 className="present-title">{part.data.title || 'חלק בלי שם'}</h1>
           {part.data.idea?.trim() && <p className="present-idea">{part.data.idea}</p>}
-          {links.length > 0 && (
+          {links.length + files.length > 0 && (
             <div className="present-links">
               {links.map((l) => {
                 const href = safeUrl(l.url);
                 return (
                   <span className="present-link" key={l.id}>
                     <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={18} />{l.label || 'הדגמה'}</a>
-                    <IconButton icon="embed" label="הצגה בתוך המסך" pressed={embed === href} onClick={() => setEmbed(embed === href ? null : href)} />
+                    <IconButton icon="embed" label="הצגה בתוך המסך" pressed={embed === href} onClick={() => { setFile(null); setEmbed(embed === href ? null : href); }} />
                   </span>
                 );
               })}
+              {files.map((f) => (canShow(f) ? (
+                <button key={f.id} type="button" className="press btn file-btn" aria-pressed={file?.id === f.id} onClick={() => { setEmbed(null); setFile(file?.id === f.id ? null : f); }}><Icon name={kindIcon(f)} size={18} />{f.name}</button>
+              ) : (
+                <a key={f.id} className="press btn file-btn" href={fileUrl(f)} download={f.name}><Icon name="download" size={18} />{f.name}</a>
+              )))}
             </div>
           )}
           {tipsOn && (
@@ -64,6 +72,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
             ) : <p className="hint">לחלק הזה עוד אין טיפים.</p>
           )}
         </section>
+        {file && <section className="present-embed file"><FileView file={file} /></section>}
         {embed && (
           <section className="present-embed">
             <iframe src={embed} title="הדגמה" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" />

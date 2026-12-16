@@ -8,12 +8,17 @@ const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const SHOTS = path.join(__dirname, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const cloud = new Map();
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 let failed = 0;
 const ok = (cond, name) => { console.log(`${cond ? 'עבר ' : 'נכשל'} ${name}`); if (!cond) failed++; };
 
 async function device(browser, viewport) {
   const ctx = await browser.newContext({ viewport, locale: 'he-IL', deviceScaleFactor: 1 });
   await ctx.route('**/ai-menu.js', (r) => r.fulfill({ path: path.join(__dirname, 'ai-menu.local.js'), contentType: 'application/javascript' }));
+  await ctx.route('**/cover.js', (r) => r.fulfill({ path: path.join(__dirname, 'cover.local.js'), contentType: 'application/javascript' }));
+  await ctx.route('**/functions/v1/horaa-upload', (r) => r.fulfill({ json: { path: `x/${Date.now()}.png`, token: 't' } }));
+  await ctx.route('**/storage/v1/object/upload/**', (r) => r.fulfill({ json: { Key: 'ok' } }));
+  await ctx.route('**/storage/v1/object/public/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
   await ctx.route('**/rest/v1/**', async (route) => {
     const req = route.request();
     const url = req.url();
@@ -44,6 +49,14 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   const p = a.page;
 
   await p.goto(BASE);
+  await p.waitForFunction(() => document.querySelector('app-cover')?.shadowRoot?.querySelectorAll('.haiku span').length === 3);
+  ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'כריכה: מסך אחד בלי גלילה');
+  ok(await p.evaluate(() => !!document.querySelector('app-cover').shadowRoot.querySelector('a[href="#/open"], [data-open]')), 'כריכה: כפתור פתיחה');
+  await p.mouse.move(700, 880); await p.waitForTimeout(6000); await p.screenshot({ path: path.join(SHOTS, '1440-cover.png') });
+  await p.goto(BASE + '/#/open');
+  await p.waitForSelector('.page-card');
+  ok((await p.locator('.page-card').count()) === 4, 'פתיחה: מפת ארבעת הדפים');
+  await p.goto(BASE + '/#/map');
   await p.waitForSelector('.empty .btn.primary');
   ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו בסרגל');
   ok(!(await p.locator('header >> text=העתקת קישור').first().isVisible().catch(() => false)), 'אין כפתורי פיתוח חופשיים בסרגל');
@@ -60,6 +73,14 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('[aria-label="שם ההדגמה"]', 'בדיקה: הדגמה');
   await p.fill('[aria-label="כתובת ההדגמה"]', 'example.com/demo');
   ok((await p.locator('.link a.primary').getAttribute('href')) === 'https://example.com/demo', 'כתובת בלי https מושלמת לבד');
+  await p.setInputFiles('.sheet input[type=file]', { name: 'בדיקה תמונה.png', mimeType: 'image/png', buffer: PNG });
+  await p.waitForSelector('.link.file');
+  ok((await p.locator('.link.file').count()) === 1, 'קובץ עלה ונוסף מתחת לקישור');
+  await p.click('.link.file .btn.primary');
+  await p.waitForSelector('.dialog.viewer img');
+  ok(true, 'תמונה מוצגת בתוך המסך');
+  await p.keyboard.press('Escape').catch(() => {});
+  await p.click('.dialog.viewer [aria-label="סגירה"]');
   await p.fill('[aria-label="טיפ חדש"]', 'בדיקה: טיפ ראשון');
   await p.keyboard.press('Enter');
   await p.fill('[aria-label="טיפ חדש"]', 'בדיקה: טיפ שני');
@@ -71,7 +92,8 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.click('.index .add');
   await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק ג, עם שם ארוך במיוחד כדי לבדוק שהטקסט לא בורח מהמסגרת שלו');
   await p.click('[aria-label="החלק מוקדם יותר"]');
-  ok((await p.locator('.index .row').nth(1).innerText()).includes('חלק ג'), 'חלק זז למעלה בסדר');
+  const order = await p.locator('.index .row').allInnerTexts();
+  ok(order[1].includes('חלק ג'), `חלק זז למעלה בסדר ${JSON.stringify(order)}`);
   await p.fill('[aria-label="כתובת ההדגמה"]', 'javascript:alert(1)').catch(() => {});
   await p.click('.index .row >> nth=0');
   await settle(p);
@@ -80,7 +102,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'מערך: בגודל המסך, בלי גלילת דף');
   await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-work.png') });
 
-  await p.click('.brand');
+  await p.click('.tabs .tab >> nth=1');
   await p.waitForSelector('.columns .col');
   ok((await p.locator('.counts').innerText()).includes('בלי הדגמה'), 'המפה מחשבת מה חסר');
   ok(await noOverflow(p), 'מפה: טקסט לא בורח');
@@ -97,6 +119,8 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.keyboard.press('Escape');
   await p.waitForSelector('.sheet');
 
+  await p.goto(BASE + '/#/open'); await p.waitForSelector('.page-card'); await p.mouse.move(700, 880); await p.waitForTimeout(500); await p.screenshot({ path: path.join(SHOTS, '1440-open.png') });
+  await p.goBack(); await p.waitForSelector('.sheet');
   // מחיקה, ביטול, וסל המחזור
   await p.click('[aria-label="מחיקת החלק"]');
   ok((await p.locator('.index .row').count()) === 2, 'חלק נמחק מהרשימה');
@@ -107,6 +131,14 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   // מכשיר שני ונקי רואה את מה שנשמר
   const b = await device(browser, { width: 390, height: 844 });
   await b.page.goto(BASE);
+  await b.page.waitForFunction(() => document.querySelector('app-cover')?.shadowRoot?.querySelectorAll('.haiku span').length === 3);
+  ok(await noScrollX(b.page), 'נייד, כריכה: בלי גלילה אופקית');
+  await b.page.waitForTimeout(2500); await b.page.screenshot({ path: path.join(SHOTS, '390-cover.png'), fullPage: true });
+  await b.page.goto(BASE + '/#/open');
+  await b.page.waitForSelector('.page-card');
+  ok(await noScrollX(b.page), 'נייד, פתיחה: בלי גלילה אופקית');
+  await b.page.waitForTimeout(400); await b.page.screenshot({ path: path.join(SHOTS, '390-open.png'), fullPage: true });
+  await b.page.goto(BASE + '/#/map');
   await b.page.waitForSelector('.columns .col');
   ok((await b.page.locator('.columns .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
   ok(await noScrollX(b.page), 'נייד, מפה: בלי גלילה אופקית');
@@ -122,11 +154,11 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
 
   // קישור צפייה לסטודנטים
   const c = await device(browser, { width: 1440, height: 900 });
-  await c.page.goto(`${BASE}/?view=1`);
+  await c.page.goto(`${BASE}/?view=1#/map`);
   await c.page.waitForSelector('.columns .col');
   await c.page.click('.columns .row >> nth=0');
   await c.page.waitForSelector('.sheet');
-  ok((await c.page.locator('textarea, .add, [aria-label="מחיקת החלק"]').count()) === 0, 'מצב צפייה: בלי שדות ובלי כפתורי עריכה');
+  ok((await c.page.locator('textarea, .add, input[type=file], [aria-label="מחיקת החלק"]').count()) === 0, 'מצב צפייה: בלי שדות ובלי כפתורי עריכה');
   await c.page.waitForTimeout(600); await c.page.screenshot({ path: path.join(SHOTS, '1440-view.png') });
 
   const errors = [...a.errors, ...b.errors, ...c.errors];
