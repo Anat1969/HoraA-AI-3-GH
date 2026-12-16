@@ -69,7 +69,8 @@ export function Reorder({ index, count, onMove, what, side }: { index: number; c
   );
 }
 
-export const PALETTE = ['#1f4e79', '#17694f', '#9a5b0b', '#534ab7', '#0f6e7a', '#b4481f', '#8a2c6b', '#4a5560'];
+// סדר הקשת בענן, מאדום והלאה. כל גוון כהה מספיק לטקסט לבן.
+export const PALETTE = ['#c0322b', '#c75a0e', '#a67c00', '#1f7a3f', '#0f7a80', '#1f5fa8', '#3d3fa3', '#7a2f96'];
 export const TOPIC_ICONS = ['sheet', 'building', 'grid', 'pen', 'cube', 'layers', 'compass', 'code', 'chat', 'eye', 'image', 'video', 'slides', 'idea'];
 /** צבע ואייקון של נושא. בלי בחירה: צבע לפי המקום בסדר, ואייקון גיליון. */
 export const topicColor = (lesson: Item | undefined, index: number) => lesson?.data.color || PALETTE[((index % PALETTE.length) + PALETTE.length) % PALETTE.length];

@@ -1,7 +1,7 @@
 // מצב הקרנה: חלק אחד על כל המסך. מלמדים מתוך השלד עצמו.
 import { useEffect, useState, type CSSProperties } from 'react';
 import { actions, type FileRef, type Item } from '../store';
-import { canShow, FileView, fileUrl, kindIcon } from '../files';
+import { canShow, FileThumb, FileView, fileUrl, kindIcon } from '../files';
 import { go } from '../route';
 import { Check, Icon, IconButton, Rich, safeUrl, topicColor, topicIcon, two } from '../ui';
 import { readOnly } from '../route';
@@ -62,7 +62,10 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
                 );
               })}
               {files.map((f) => (canShow(f) ? (
-                <button key={f.id} type="button" className="press btn file-btn" aria-pressed={file?.id === f.id} onClick={() => { setEmbed(null); setFile(file?.id === f.id ? null : f); }}><Icon name={kindIcon(f)} size={18} />{f.name}</button>
+                <span className="present-link" key={f.id}>
+                  <FileThumb file={f} pressed={file?.id === f.id} onClick={() => { setEmbed(null); setFile(file?.id === f.id ? null : f); }} />
+                  <button type="button" className="press btn file-btn" aria-pressed={file?.id === f.id} onClick={() => { setEmbed(null); setFile(file?.id === f.id ? null : f); }}><Icon name={kindIcon(f)} size={18} />{f.name}</button>
+                </span>
               ) : (
                 <a key={f.id} className="press btn file-btn" href={fileUrl(f)} download={f.name}><Icon name="download" size={18} />{f.name}</a>
               )))}

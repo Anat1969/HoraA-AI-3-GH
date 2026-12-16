@@ -18,6 +18,17 @@ export function kindOf(f: FileRef): FileKind {
 }
 const KIND_ICON: Record<FileKind, string> = { image: 'image', video: 'video', audio: 'audio', pdf: 'doc', office: 'slides', other: 'file' };
 const KIND_NAME: Record<FileKind, string> = { image: 'תמונה', video: 'סרטון', audio: 'הקלטה', pdf: 'מסמך PDF', office: 'מסמך Office', other: 'קובץ' };
+/** התמונה הראשונה של קובץ: תמונה כמו שהיא, סרטון בפריים הראשון שלו. */
+export function FileThumb({ file, onClick, pressed }: { file: FileRef; onClick?: () => void; pressed?: boolean }) {
+  const k = kindOf(file);
+  if (k !== 'image' && k !== 'video') return null;
+  const url = fileUrl(file);
+  return (
+    <button type="button" className="thumb press file-thumb" aria-pressed={pressed} title={`הצגה: ${file.name}`} aria-label={`הצגה: ${file.name}`} onClick={onClick}>
+      {k === 'image' ? <img src={url} alt="" loading="lazy" /> : <><video src={`${url}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} /><span className="thumb-play"><Icon name="video" size={18} /></span></>}
+    </button>
+  );
+}
 export const kindIcon = (f: FileRef) => KIND_ICON[kindOf(f)];
 export const canShow = (f: FileRef) => kindOf(f) !== 'other';
 
@@ -103,7 +114,8 @@ export function Files({ itemId, readOnly, onShow, shown }: Props) {
     >
       <ul className="links">
         {files.map((f) => (
-          <li key={f.id} className="link file">
+          <li key={f.id} className={kindOf(f) === 'image' || kindOf(f) === 'video' ? 'link file has-thumb' : 'link file'}>
+            <FileThumb file={f} pressed={shown === f.id} onClick={() => onShow(f)} />
             <span className="file-name" title={KIND_NAME[kindOf(f)]}>
               <Icon name={kindIcon(f)} />
               <Editable className="link-label" single value={f.name} onChange={(v) => setFiles(files.map((x) => (x.id === f.id ? { ...x, name: v } : x)))} placeholder="שם הקובץ" label="שם הקובץ" readOnly={readOnly} />

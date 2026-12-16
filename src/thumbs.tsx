@@ -24,7 +24,18 @@ function loadCovers() {
   return covers;
 }
 
+/** סרטון ביוטיוב: התמונה הראשונה שלו, ישירות מיוטיוב. */
+function youtube(href: string) {
+  try {
+    const u = new URL(href); const h = u.hostname.replace(/^www\.|^m\./, '');
+    const id = h === 'youtu.be' ? u.pathname.slice(1) : h === 'youtube.com' ? (u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/) || [])[1]) : '';
+    return id && /^[\w-]{6,20}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+  } catch { return ''; }
+}
+
 function candidates(href: string, own: string | undefined) {
+  const yt = youtube(href);
+  if (yt) own = yt;
   const shot = [
     `https://image.thum.io/get/width/800/crop/500/noanimate/${href}`,
     `https://s.wordpress.com/mshots/v1/${encodeURIComponent(href)}?w=800&h=500`,
