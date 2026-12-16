@@ -8,8 +8,8 @@ import { courseText } from './Cover';
 
 const PAGES = [
   { view: 'cover' as const, icon: 'cover', name: 'כריכה', role: 'מה זה, במבט אחד' },
-  { view: 'map' as const, icon: 'map', name: 'מפת הקורס', role: 'כל השיעורים והחלקים, ומה עוד חסר' },
-  { view: 'work' as const, icon: 'sheet', name: 'מערך השיעור', role: 'כותבים ועורכים: רעיון, הדגמה, טיפים' },
+  { view: 'map' as const, icon: 'map', name: 'מפת הקורס', role: 'כל הנושאים והחלקים, ומה עוד חסר' },
+  { view: 'work' as const, icon: 'sheet', name: 'מערך הנושא', role: 'כותבים ועורכים: רעיון, הדגמה, טיפים' },
   { view: 'present' as const, icon: 'present', name: 'הקרנה', role: 'מלמדים: חלק אחד על כל המסך' },
 ];
 
@@ -26,10 +26,10 @@ export function Open({ items, lessons }: { items: Record<string, Item>; lessons:
       <section className="lens">
         <div className="lens-text">
           <h1 className="h1">שלד שמלמדים ממנו</h1>
-          <p className="sub">כל חלק בשיעור בנוי משלושה: <b>רעיון</b>, <b>הדגמה</b> ו<b>טיפים</b>.</p>
+          <p className="sub">כל חלק בנושא בנוי משלושה: <b>רעיון</b>, <b>הדגמה</b> ו<b>טיפים</b>.</p>
         </div>
         <div className="counts">
-          <span><b className="num">{lessons.length}</b> {lessons.length === 1 ? 'שיעור' : 'שיעורים'}</span>
+          <span><b className="num">{lessons.length}</b> {lessons.length === 1 ? 'נושא' : 'נושאים'}</span>
           <span><b className="num">{parts.length}</b> {parts.length === 1 ? 'חלק' : 'חלקים'}</span>
         </div>
       </section>

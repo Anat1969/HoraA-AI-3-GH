@@ -1,7 +1,7 @@
 // כריכה: הרכיב המשותף <app-cover>. האמנות נבנית מהשלד עצמו: טור לכל שיעור, תא לכל חלק.
 import { useEffect, useRef } from 'react';
 import { children, COURSE_ID, type Item } from '../store';
-import { fillOf } from '../ui';
+import { fillOf, topicColor } from '../ui';
 import { fileUrl, kindOf } from '../files';
 
 export const DEFAULTS = {
@@ -58,7 +58,7 @@ export function Cover({ items, lessons }: { items: Record<string, Item>; lessons
               const x = total - (ci + 1) * cw - ci * 16;
               return (
                 <g key={ci} className="art-col" style={{ animationDelay: `${ci * 0.12}s` }}>
-                  <path d={`M${x} 0H${x + cw}`} stroke="#1a1a18" strokeWidth="3" />
+                  <path d={`M${x} 0H${x + cw}`} stroke={ghost ? '#1a1a18' : topicColor(lessons[ci], ci)} strokeWidth="4" />
                   {parts.map((p, pi) => {
                     const y = 16 + pi * (ch + 10);
                     const f = p ? fillOf(p) : null;

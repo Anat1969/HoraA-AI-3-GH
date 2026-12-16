@@ -29,6 +29,16 @@ const paths: Record<string, ReactNode> = {
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
   download: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />,
   share: <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 11v9h14v-9" /></>,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
+  building: <><path d="M5 21V5h9v16M14 10h5v11M3 21h18" /><path d="M8 9h3M8 13h3M8 17h3" /></>,
+  grid: <><rect x="4" y="4" width="16" height="16" /><path d="M4 12h16M12 4v16" /></>,
+  pen: <><path d="M4 20l1-5L16 4l4 4L9 19z" /><path d="M14 6l4 4" /></>,
+  cube: <><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>,
+  chat: <><path d="M4 5h16v11H10l-5 4v-4H4z" /></>,
+  eye: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><rect x="10" y="10" width="4" height="4" /></>,
+  layers: <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12l9 5 9-5M3 16l9 5 9-5" /></>,
+  compass: <><path d="M12 3v3M7 21l5-15 5 15M9 15h6" /></>,
+  code: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14" />,
   cover: <><rect x="4" y="3" width="16" height="18" /><path d="M8 3v18M12 9h4" /></>,
   embed: <><rect x="3" y="4" width="18" height="16" /><path d="M3 9h18" /></>,
 };
@@ -47,6 +57,39 @@ export function IconButton({ icon, label, onClick, pressed, disabled, className 
       <Icon name={icon} />
     </button>
   );
+}
+
+/** חיצים קטנים לשינוי סדר. אותו רכיב לחלקים ולנושאים. */
+export function Reorder({ index, count, onMove, what, side }: { index: number; count: number; onMove: (to: number) => void; what: string; side?: boolean }) {
+  return (
+    <span className={side ? 'reorder side' : 'reorder'}>
+      <IconButton className="mini" icon={side ? 'prev' : 'up'} label={`${what} מוקדם יותר`} disabled={index === 0} onClick={() => onMove(index - 1)} />
+      <IconButton className="mini" icon={side ? 'next' : 'down'} label={`${what} מאוחר יותר`} disabled={index === count - 1} onClick={() => onMove(index + 1)} />
+    </span>
+  );
+}
+
+export const PALETTE = ['#1f4e79', '#17694f', '#9a5b0b', '#534ab7', '#0f6e7a', '#b4481f', '#8a2c6b', '#4a5560'];
+export const TOPIC_ICONS = ['sheet', 'building', 'grid', 'pen', 'cube', 'layers', 'compass', 'code', 'chat', 'eye', 'image', 'video', 'slides', 'idea'];
+/** צבע ואייקון של נושא. בלי בחירה: צבע לפי המקום בסדר, ואייקון גיליון. */
+export const topicColor = (lesson: Item | undefined, index: number) => lesson?.data.color || PALETTE[((index % PALETTE.length) + PALETTE.length) % PALETTE.length];
+export const topicIcon = (lesson: Item | undefined) => (lesson?.data.icon && TOPIC_ICONS.includes(lesson.data.icon) ? lesson.data.icon : 'sheet');
+
+/** וי "עברנו על החלק". מלא בצבע הנושא כשסומן. */
+export function Check({ done, onToggle, disabled, big }: { done: boolean; onToggle: () => void; disabled?: boolean; big?: boolean }) {
+  const label = done ? 'עברנו על החלק. לחיצה מבטלת' : 'סימון שעברנו על החלק';
+  return (
+    <button type="button" className={big ? 'check press big' : 'check press'} role="checkbox" aria-checked={done} aria-label={label} title={label} disabled={disabled} onClick={onToggle}>
+      {done && <Icon name="check" size={big ? 20 : 14} />}
+      {big && <span>{done ? 'עברנו' : 'לסמן שעברנו'}</span>}
+    </button>
+  );
+}
+
+/** טקסט לתצוגה: **מודגש** ו-==מרקר==. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|==[^=\n]+==)/g);
+  return <>{parts.map((p, i) => (p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong> : p.startsWith('==') && p.endsWith('==') && p.length > 4 ? <mark key={i}>{p.slice(2, -2)}</mark> : p))}</>;
 }
 
 export const two = (n: number) => String(n).padStart(2, '0');
@@ -121,7 +164,7 @@ export function Editable({ value, onChange, placeholder, label, className = '', 
     return () => { window.removeEventListener('resize', fit); rec.current?.stop(); };
   }, []);
 
-  if (readOnly) return value.trim() ? <div className={`ro ${className}`} dir={ltr ? 'ltr' : undefined}>{value}</div> : null;
+  if (readOnly) return value.trim() ? <div className={`ro ${className}`} dir={ltr ? 'ltr' : undefined}>{ltr ? value : <Rich text={value} />}</div> : null;
 
   const toggleVoice = () => {
     if (rec.current) { rec.current.stop(); return; }

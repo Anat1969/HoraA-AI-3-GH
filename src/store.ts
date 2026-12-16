@@ -13,7 +13,7 @@ export type Kind = 'course' | 'lesson' | 'part';
 export interface DemoLink { id: string; label: string; url: string }
 export interface Tip { id: string; text: string }
 export interface FileRef { id: string; name: string; path: string; type: string; size: number }
-export interface ItemData { title?: string; note?: string; idea?: string; links?: DemoLink[]; tips?: Tip[]; files?: FileRef[]; haiku?: string; vision?: string; goal?: string }
+export interface ItemData { title?: string; note?: string; idea?: string; links?: DemoLink[]; tips?: Tip[]; files?: FileRef[]; haiku?: string; vision?: string; goal?: string; done?: boolean; color?: string; icon?: string }
 export interface Item {
   id: string;
   kind: Kind;

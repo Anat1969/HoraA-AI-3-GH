@@ -1,9 +1,11 @@
 // מצב הקרנה: חלק אחד על כל המסך. מלמדים מתוך השלד עצמו.
-import { useEffect, useState } from 'react';
-import type { FileRef, Item } from '../store';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { actions, type FileRef, type Item } from '../store';
 import { canShow, FileView, fileUrl, kindIcon } from '../files';
 import { go } from '../route';
-import { Icon, IconButton, safeUrl, two } from '../ui';
+import { Check, Icon, IconButton, Rich, safeUrl, topicColor, topicIcon, two } from '../ui';
+import { readOnly } from '../route';
+import { Thumb } from '../thumbs';
 
 interface Props { lesson: Item; lessonIndex: number; parts: Item[]; part?: Item }
 
@@ -31,10 +33,11 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
   const tips = (part.data.tips || []).filter((t) => t.text.trim());
 
   return (
-    <div className={embed || file ? 'present with-embed' : 'present'}>
+    <div className={embed || file ? 'present with-embed' : 'present'} style={{ '--topic': topicColor(lesson, lessonIndex) } as CSSProperties}>
       <header className="present-bar">
-        <span className="label">שיעור <span className="num">{two(lessonIndex + 1)}</span></span>
+        <span className="topic-tag"><Icon name={topicIcon(lesson)} size={18} />נושא <span className="num">{two(lessonIndex + 1)}</span></span>
         <span className="present-lesson">{lesson.data.title}</span>
+        <Check big done={!!part.data.done} disabled={readOnly} onToggle={() => actions.patch(part.id, { done: !part.data.done })} />
         <span className="num present-count">{two(i + 1)} / {two(parts.length)}</span>
         <IconButton icon="tip" label={tipsOn ? 'הסתרת הטיפים' : 'הצגת הטיפים'} pressed={tipsOn} onClick={() => setTipsOn(!tipsOn)} />
         <IconButton icon="full" label="מסך מלא" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }} />
@@ -45,13 +48,14 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
         <section className="present-text" key={part.id}>
           <span className="num big-n">{two(i + 1)}</span>
           <h1 className="present-title">{part.data.title || 'חלק בלי שם'}</h1>
-          {part.data.idea?.trim() && <p className="present-idea">{part.data.idea}</p>}
+          {part.data.idea?.trim() && <p className="present-idea"><Rich text={part.data.idea} /></p>}
           {links.length + files.length > 0 && (
             <div className="present-links">
               {links.map((l) => {
                 const href = safeUrl(l.url);
                 return (
                   <span className="present-link" key={l.id}>
+                    <Thumb url={l.url} label={l.label} />
                     <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={18} />{l.label || 'הדגמה'}</a>
                     <IconButton icon="embed" label="הצגה בתוך המסך" pressed={embed === href} onClick={() => { setFile(null); setEmbed(embed === href ? null : href); }} />
                   </span>
@@ -67,7 +71,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
           {tipsOn && (
             tips.length ? (
               <ol className="present-tips">
-                {tips.map((t, n) => <li key={t.id}><span className="num">{n + 1}</span>{t.text}</li>)}
+                {tips.map((t, n) => <li key={t.id}><span className="num">{n + 1}</span><span><Rich text={t.text} /></span></li>)}
               </ol>
             ) : <p className="hint">לחלק הזה עוד אין טיפים.</p>
           )}
@@ -84,7 +88,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
       <footer className="present-nav">
         <button type="button" className="press btn" disabled={i <= 0} onClick={() => to(i - 1)}><Icon name="prev" size={18} />הקודם</button>
         <div className="dots">
-          {parts.map((p, n) => <button key={p.id} type="button" className="press dot num" aria-pressed={n === i} title={p.data.title || 'חלק בלי שם'} onClick={() => to(n)}>{two(n + 1)}</button>)}
+          {parts.map((p, n) => <button key={p.id} type="button" className={p.data.done ? "press dot num done" : "press dot num"} aria-pressed={n === i} title={p.data.title || 'חלק בלי שם'} onClick={() => to(n)}>{two(n + 1)}</button>)}
         </div>
         <button type="button" className="press btn" disabled={i >= parts.length - 1} onClick={() => to(i + 1)}>הבא<Icon name="next" size={18} /></button>
       </footer>

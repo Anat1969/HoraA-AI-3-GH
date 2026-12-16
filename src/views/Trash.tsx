@@ -1,4 +1,4 @@
-// סל המחזור: שום דבר לא נמחק לצמיתות. כל שיעור וחלק ניתן לשחזור.
+// סל המחזור: שום דבר לא נמחק לצמיתות. כל נושא וחלק ניתן לשחזור.
 import { useEffect } from 'react';
 import { actions, type Item } from '../store';
 import { Icon, IconButton } from '../ui';
@@ -23,7 +23,7 @@ export function Trash({ items, deleted, onClose }: { items: Record<string, Item>
               const parent = d.parent_id ? items[d.parent_id] : undefined;
               return (
                 <li key={d.id} className="row">
-                  <span className="label">{d.kind === 'lesson' ? 'שיעור' : 'חלק'}</span>
+                  <span className="label">{d.kind === 'lesson' ? 'נושא' : 'חלק'}</span>
                   <span className="row-t">{d.data.title || 'בלי שם'}{parent?.data.title ? `, מתוך ${parent.data.title}` : ''}</span>
                   <button type="button" className="press btn" onClick={() => { actions.remove(d.id, false); if (parent?.deleted_at) actions.remove(parent.id, false); }}><Icon name="restore" size={16} />שחזור</button>
                 </li>

@@ -44,7 +44,7 @@ export default function App() {
 
   const remove = useCallback((it: Item) => {
     actions.remove(it.id, true);
-    setUndo({ id: it.id, text: it.kind === 'lesson' ? 'השיעור עבר לסל המחזור' : 'החלק עבר לסל המחזור' });
+    setUndo({ id: it.id, text: it.kind === 'lesson' ? 'הנושא עבר לסל המחזור' : 'החלק עבר לסל המחזור' });
   }, []);
   useEffect(() => {
     if (!undo) return;
@@ -60,8 +60,8 @@ export default function App() {
     const el = menu.current;
     if (!el) return;
     el.items = readOnly ? [] : [
-      { label: 'שיעור חדש', onSelect: addLesson },
-      ...(lessonId ? [{ label: 'חלק חדש בשיעור', onSelect: () => addPart(lessonId) }] : []),
+      { label: 'נושא חדש', onSelect: addLesson },
+      ...(lessonId ? [{ label: 'חלק חדש בנושא', onSelect: () => addPart(lessonId) }] : []),
       {
         label: copied ? 'הקישור הועתק' : 'קישור צפייה לסטודנטים',
         hint: 'בלי כפתורי עריכה',
@@ -107,7 +107,7 @@ export default function App() {
           <nav className="tabs" aria-label="תצוגות">
             {tab('open', 'idea', 'פתיחה')}
             {tab('map', 'map', 'מפת הקורס')}
-            {tab('work', 'sheet', 'מערך השיעור', !lesson)}
+            {tab('work', 'sheet', 'מערך הנושא', !lesson)}
             {tab('present', 'present', 'הקרנה', !part)}
           </nav>
           <div className="save" data-state={st.save} role="status">

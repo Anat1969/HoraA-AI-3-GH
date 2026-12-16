@@ -19,6 +19,7 @@ async function device(browser, viewport) {
   await ctx.route('**/functions/v1/horaa-upload', (r) => r.fulfill({ json: { path: `x/${Date.now()}.png`, token: 't' } }));
   await ctx.route('**/storage/v1/object/upload/**', (r) => r.fulfill({ json: { Key: 'ok' } }));
   await ctx.route('**/storage/v1/object/public/**', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
+  await ctx.route(/thum\.io|mshots/, (r) => r.fulfill({ body: PNG, contentType: 'image/png' }));
   await ctx.route('**/rest/v1/**', async (route) => {
     const req = route.request();
     const url = req.url();
@@ -33,6 +34,7 @@ async function device(browser, viewport) {
     }
     return route.fulfill({ json: {} });
   });
+  await ctx.route('**/rest/v1/aoa_apps**', (r) => r.fulfill({ json: [] }));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -64,8 +66,8 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-empty.png') });
 
   await p.click('.empty .btn.primary');
-  await p.fill('[aria-label="שם השיעור"]', 'בדיקה: שיעור ראשון');
-  await p.fill('[aria-label="על השיעור"]', 'בדיקה: שורה על השיעור');
+  await p.fill('[aria-label="שם הנושא"]', 'בדיקה: נושא ראשון');
+  await p.fill('[aria-label="על הנושא"]', 'בדיקה: שורה על הנושא');
   await p.click('.sheet.empty .btn.primary');
   await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק א');
   await p.fill('[aria-label="הרעיון"]', 'בדיקה: זה הרעיון של החלק הראשון.\nשורה שנייה של הרעיון.');
@@ -73,6 +75,8 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('[aria-label="שם ההדגמה"]', 'בדיקה: הדגמה');
   await p.fill('[aria-label="כתובת ההדגמה"]', 'example.com/demo');
   ok((await p.locator('.link a.primary').getAttribute('href')) === 'https://example.com/demo', 'כתובת בלי https מושלמת לבד');
+  await p.waitForSelector('.link.has-thumb .thumb img', { timeout: 5000 });
+  ok(true, 'לקישור יש תמונה של המסך הראשון');
   await p.setInputFiles('.sheet input[type=file]', { name: 'בדיקה תמונה.png', mimeType: 'image/png', buffer: PNG });
   await p.waitForSelector('.link.file');
   ok((await p.locator('.link.file').count()) === 1, 'קובץ עלה ונוסף מתחת לקישור');
@@ -91,7 +95,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק ב');
   await p.click('.index .add');
   await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק ג, עם שם ארוך במיוחד כדי לבדוק שהטקסט לא בורח מהמסגרת שלו');
-  await p.click('[aria-label="החלק מוקדם יותר"]');
+  await p.click('.index [aria-label="החלק מוקדם יותר"] >> nth=2');
   const order = await p.locator('.index .row').allInnerTexts();
   ok(order[1].includes('חלק ג'), `חלק זז למעלה בסדר ${JSON.stringify(order)}`);
   await p.fill('[aria-label="כתובת ההדגמה"]', 'javascript:alert(1)').catch(() => {});
@@ -105,6 +109,13 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.click('.tabs .tab >> nth=1');
   await p.waitForSelector('.columns .col');
   ok((await p.locator('.counts').innerText()).includes('בלי הדגמה'), 'המפה מחשבת מה חסר');
+  await p.click('.columns .check >> nth=0');
+  ok((await p.locator('.columns .check').nth(0).getAttribute('aria-checked')) === 'true', 'וי: עברנו על החלק');
+  ok((await p.locator('.topic-progress').innerText()).trim() === '1/3', 'הנושא סופר כמה עברנו');
+  await p.click('.columns [aria-label="החלק מאוחר יותר"] >> nth=0');
+  ok((await p.locator('.columns .row').nth(1).innerText()).includes('חלק א'), 'חץ קטן במפה מזיז חלק');
+  await p.click('.columns [aria-label="החלק מוקדם יותר"] >> nth=1');
+  ok((await p.locator('.columns .row').nth(0).innerText()).includes('חלק א'), 'וחץ הפוך מחזיר אותו');
   ok(await noOverflow(p), 'מפה: טקסט לא בורח');
   await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-map.png') });
 

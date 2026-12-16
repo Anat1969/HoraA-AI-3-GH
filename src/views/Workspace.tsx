@@ -1,9 +1,10 @@
-// מערך השיעור: רשימת החלקים בטור צד, והחלק הנבחר כגיליון גדול. הכול נערך בלחיצה.
-import { useState } from 'react';
+// מערך הנושא: רשימת החלקים בטור צד, והחלק הנבחר כגיליון גדול. הכול נערך בלחיצה.
+import { useState, type CSSProperties } from 'react';
 import { actions, uid, type DemoLink, type FileRef, type Item, type Tip } from '../store';
 import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
-import { Editable, Icon, IconButton, Marks, safeUrl, two } from '../ui';
+import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOPIC_ICONS, safeUrl, topicColor, topicIcon, two } from '../ui';
+import { Thumb } from '../thumbs';
 
 interface Props {
   items: Record<string, Item>;
@@ -19,58 +20,82 @@ interface Props {
 export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart, onRemove }: Props) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const [look, setLook] = useState(false);
   const li = lessons.indexOf(lesson);
+  const color = topicColor(lesson, li);
+  const covered = parts.filter((p) => p.data.done).length;
 
   return (
-    <main className="app-main work">
-      <section className="lens">
-        <nav className="lessons" aria-label="שיעורים">
-          {lessons.map((l, i) => (
-            <button key={l.id} type="button" className="press chip" aria-pressed={l.id === lesson.id} title={l.data.title || 'שיעור בלי שם'} onClick={() => go({ view: 'work', lesson: l.id })}>
-              שיעור <span className="num">{two(i + 1)}</span>
-            </button>
-          ))}
-          {!readOnly && <IconButton icon="plus" label="שיעור חדש" onClick={onAddLesson} />}
-        </nav>
+    <main className="app-main work" style={{ '--topic': color } as CSSProperties}>
+      <nav className="lessons" aria-label="נושאים">
+        {lessons.map((l, i) => (
+          <button key={l.id} type="button" className="press chip topic-chip" style={{ '--topic': topicColor(l, i) } as CSSProperties} aria-pressed={l.id === lesson.id} onClick={() => go({ view: 'work', lesson: l.id })}>
+            <Icon name={topicIcon(l)} size={15} />
+            <span className="num">{two(i + 1)}</span>
+            <span className="chip-t">{l.data.title || 'נושא בלי שם'}</span>
+          </button>
+        ))}
+        {!readOnly && <IconButton icon="plus" label="נושא חדש" onClick={onAddLesson} />}
+      </nav>
+
+      <section className="lens topic-lens">
+        <button type="button" className="press topic-badge" aria-expanded={look} disabled={readOnly} title="צבע ואייקון לנושא" aria-label="צבע ואייקון לנושא" onClick={() => setLook(!look)}>
+          <Icon name={topicIcon(lesson)} size={28} />
+          <span className="num">{two(li + 1)}</span>
+        </button>
         <div className="lens-text">
-          <Editable className="h2" single value={lesson.data.title || ''} onChange={(v) => actions.patch(lesson.id, { title: v })} placeholder="שם השיעור" label="שם השיעור" readOnly={readOnly} />
-          <Editable className="sub" value={lesson.data.note || ''} onChange={(v) => actions.patch(lesson.id, { note: v })} placeholder="על מה השיעור, במשפט" label="על השיעור" readOnly={readOnly} voice />
+          <Editable className="h2 topic-name" single value={lesson.data.title || ''} onChange={(v) => actions.patch(lesson.id, { title: v })} placeholder="שם הנושא" label="שם הנושא" readOnly={readOnly} />
+          <div className="note-box"><Editable className="topic-note" value={lesson.data.note || ''} onChange={(v) => actions.patch(lesson.id, { note: v })} placeholder="על מה הנושא, במשפט" label="על הנושא" readOnly={readOnly} voice /></div>
         </div>
         {!readOnly && (
           <div className="tools">
-            <IconButton icon="up" label="השיעור מוקדם יותר" disabled={li === 0} onClick={() => actions.move(lesson.id, li - 1)} />
-            <IconButton icon="down" label="השיעור מאוחר יותר" disabled={li === lessons.length - 1} onClick={() => actions.move(lesson.id, li + 1)} />
-            <IconButton icon="trash" label="מחיקת השיעור" onClick={() => { onRemove(lesson); go({ view: 'map' }); }} />
+            <Reorder side index={li} count={lessons.length} onMove={(to) => actions.move(lesson.id, to)} what="הנושא" />
+            <IconButton icon="trash" label="מחיקת הנושא" onClick={() => { onRemove(lesson); go({ view: 'map' }); }} />
+          </div>
+        )}
+        {look && !readOnly && (
+          <div className="look" role="group" aria-label="צבע ואייקון לנושא">
+            <span className="label">צבע</span>
+            <span className="look-row">
+              {PALETTE.map((c) => <button key={c} type="button" className="press swatch" style={{ background: c }} aria-pressed={c === color} aria-label={`צבע ${c}`} onClick={() => actions.patch(lesson.id, { color: c })} />)}
+            </span>
+            <span className="label">אייקון</span>
+            <span className="look-row">
+              {TOPIC_ICONS.map((ic) => <IconButton key={ic} icon={ic} label={`אייקון ${ic}`} pressed={ic === topicIcon(lesson)} onClick={() => actions.patch(lesson.id, { icon: ic })} />)}
+            </span>
+            <IconButton icon="close" label="סגירה" onClick={() => setLook(false)} />
           </div>
         )}
       </section>
 
       <div className="focus-aside">
-        {part ? <Sheet key={part.id} part={part} index={parts.indexOf(part)} count={parts.length} lessons={lessons} lesson={lesson} onRemove={onRemove} /> : (
+        {part ? <Sheet key={part.id} part={part} index={parts.indexOf(part)} lessons={lessons} lesson={lesson} onRemove={onRemove} /> : (
           <section className="sheet empty">
-            <h2 className="h2">בשיעור הזה עוד אין חלקים.</h2>
+            <h2 className="h2">בנושא הזה עוד אין חלקים.</h2>
             {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
           </section>
         )}
 
         <aside className="index">
-          <div className="label">חלקי השיעור <span className="num">{parts.length}</span></div>
+          <div className="label">חלקי הנושא: עברנו על <span className="num">{covered}</span> מתוך <span className="num">{parts.length}</span></div>
           <ol className="rows scroll-in" onDragLeave={() => setOver(null)}>
             {parts.map((p, i) => (
               <li
                 key={p.id}
-                className={over === i && drag && drag !== p.id ? 'drop' : ''}
+                className={`${p.data.done ? 'done' : ''} ${over === i && drag && drag !== p.id ? 'drop' : ''}`}
                 draggable={!readOnly}
                 onDragStart={(e) => { setDrag(p.id); e.dataTransfer.effectAllowed = 'move'; }}
                 onDragOver={(e) => { e.preventDefault(); setOver(i); }}
                 onDrop={(e) => { e.preventDefault(); if (drag) actions.move(drag, i); setDrag(null); setOver(null); }}
                 onDragEnd={() => { setDrag(null); setOver(null); }}
               >
+                <Check done={!!p.data.done} disabled={readOnly} onToggle={() => actions.patch(p.id, { done: !p.data.done })} />
                 <button type="button" className="row press" aria-pressed={p.id === part?.id} onClick={() => go({ view: 'work', lesson: lesson.id, part: p.id })}>
                   <span className="num row-n">{two(i + 1)}</span>
                   <span className={p.data.title ? 'row-t' : 'row-t missing'}>{p.data.title || 'חלק בלי שם'}</span>
                   <Marks part={p} />
                 </button>
+                {!readOnly && <Reorder index={i} count={parts.length} onMove={(to) => actions.move(p.id, to)} what="החלק" />}
               </li>
             ))}
           </ol>
@@ -81,9 +106,9 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
   );
 }
 
-interface SheetProps { part: Item; index: number; count: number; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
+interface SheetProps { part: Item; index: number; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
 
-function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
+function Sheet({ part, index, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
@@ -102,14 +127,13 @@ function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
         <span className="num big-n">{two(index + 1)}</span>
         <Editable className="h1" single value={part.data.title || ''} onChange={(v) => actions.patch(part.id, { title: v })} placeholder="שם החלק" label="שם החלק" readOnly={readOnly} autoFocus={!part.data.title && !readOnly} />
         <div className="tools">
+          <Check big done={!!part.data.done} disabled={readOnly} onToggle={() => actions.patch(part.id, { done: !part.data.done })} />
           <IconButton icon="present" label="הקרנת החלק" onClick={() => go({ view: 'present', lesson: lesson.id, part: part.id })} />
           {!readOnly && (
             <>
-              <IconButton icon="up" label="החלק מוקדם יותר" disabled={index === 0} onClick={() => actions.move(part.id, index - 1)} />
-              <IconButton icon="down" label="החלק מאוחר יותר" disabled={index === count - 1} onClick={() => actions.move(part.id, index + 1)} />
               {lessons.length > 1 && (
-                <select className="field move" aria-label="העברה לשיעור אחר" value={lesson.id} onChange={(e) => { actions.moveToLesson(part.id, e.target.value); go({ view: 'work', lesson: e.target.value, part: part.id }); }}>
-                  {lessons.map((l, i) => <option key={l.id} value={l.id}>שיעור {two(i + 1)}</option>)}
+                <select className="field move" aria-label="העברה לנושא אחר" value={lesson.id} onChange={(e) => { actions.moveToLesson(part.id, e.target.value); go({ view: 'work', lesson: e.target.value, part: part.id }); }}>
+                  {lessons.map((l, i) => <option key={l.id} value={l.id}>נושא {two(i + 1)} {l.data.title || ''}</option>)}
                 </select>
               )}
               <IconButton icon="trash" label="מחיקת החלק" onClick={() => { onRemove(part); go({ view: 'work', lesson: lesson.id }); }} />
@@ -129,7 +153,8 @@ function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
           {links.map((l) => {
             const href = safeUrl(l.url);
             return (
-              <li key={l.id} className="link">
+              <li key={l.id} className="link has-thumb">
+                <Thumb url={l.url} label={l.label} />
                 <Editable className="link-label" single value={l.label} onChange={(v) => setLinks(links.map((x) => (x.id === l.id ? { ...x, label: v } : x)))} placeholder="שם ההדגמה" label="שם ההדגמה" readOnly={readOnly} />
                 {!readOnly && <Editable className="link-url" single ltr value={l.url} onChange={(v) => setLinks(links.map((x) => (x.id === l.id ? { ...x, url: v.trim() } : x)))} placeholder="https://" label="כתובת ההדגמה" />}
                 {href ? (
@@ -151,7 +176,7 @@ function Sheet({ part, index, count, lessons, lesson, onRemove }: SheetProps) {
         <h3 className="block-h"><Icon name="tip" />טיפים <span className="num">{tips.length || ''}</span></h3>
         <ol className="tip-list">
           {tips.map((t, i) => (
-            <li key={t.id} className="tip">
+            <li key={t.id} className="tip note">
               <span className="num">{i + 1}</span>
               <Editable value={t.text} onChange={(v) => setTips(tips.map((x) => (x.id === t.id ? { ...x, text: v } : x)))} placeholder="טיפ" label="טיפ" readOnly={readOnly} />
               {!readOnly && <IconButton icon="trash" label="מחיקת הטיפ" onClick={() => setTips(tips.filter((x) => x.id !== t.id))} />}
