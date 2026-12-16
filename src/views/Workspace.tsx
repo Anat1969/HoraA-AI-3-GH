@@ -5,6 +5,7 @@ import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
 import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOOLS, TOPIC_ICONS, isUrl, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { Thumb } from '../thumbs';
+import { ToolsItem, hasTools } from '../tools';
 
 interface Props {
   items: Record<string, Item>;
@@ -78,7 +79,7 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
               {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
             </section>
           )}
-          <Sheet key={`${lesson.id}-tools`} fixed part={lesson} index={parts.length} active={!!toolsActive} lessons={lessons} lesson={lesson} onRemove={onRemove} />
+          {(!readOnly || hasTools(lesson)) && <Sheet key={`${lesson.id}-tools`} fixed part={lesson} index={parts.length} active={!!toolsActive} lessons={lessons} lesson={lesson} onRemove={onRemove} />}
         </div>
 
         <aside className="index">
@@ -103,13 +104,9 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
                 {!readOnly && <Reorder index={i} count={parts.length} onMove={(to) => actions.move(p.id, to)} what="החלק" />}
               </li>
             ))}
+            <ToolsItem lesson={lesson} pressed={!!toolsActive} />
           </ol>
           {!readOnly && <button type="button" className="press add" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={15} />חלק</button>}
-          <button type="button" className="row press tools-row" aria-pressed={!!toolsActive} onClick={() => go({ view: 'work', lesson: lesson.id, part: TOOLS.key })}>
-            <Icon name={TOOLS.icon} size={16} />
-            <span className="row-t">{TOOLS.title}</span>
-            <Marks part={lesson} />
-          </button>
         </aside>
       </div>
     </main>

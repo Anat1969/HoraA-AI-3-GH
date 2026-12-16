@@ -1,8 +1,9 @@
 // מפת הקורס: כל נושא הוא טור בצבע שלו, כל חלק הוא שורה ממוספרת, כמו רשימת גיליונות.
 import type { CSSProperties } from 'react';
+import { ToolsItem } from '../tools';
 import { actions, children, COURSE_ID, type Item } from '../store';
 import { go, readOnly } from '../route';
-import { Check, Editable, Icon, Marks, Reorder, TOOLS, fillOf, topicColor, topicIcon, two } from '../ui';
+import { Check, Editable, Icon, Marks, Reorder, fillOf, topicColor, topicIcon, two } from '../ui';
 import { DEFAULTS } from './Cover';
 
 interface Props {
@@ -72,12 +73,8 @@ export function CourseMap({ items, lessons, loaded, onAddLesson, onAddPart }: Pr
                       {!readOnly && <Reorder index={pi} count={parts.length} onMove={(to) => actions.move(p.id, to)} what="החלק" />}
                     </li>
                   ))}
+                  <ToolsItem lesson={l} />
                 </ol>
-                <button type="button" className="row press tools-row" onClick={() => go({ view: 'work', lesson: l.id, part: TOOLS.key })}>
-                  <Icon name={TOOLS.icon} size={16} />
-                  <span className="row-t">{TOOLS.title}</span>
-                  <Marks part={l} />
-                </button>
                 {!readOnly && <button type="button" className="press add" onClick={() => onAddPart(l.id)}><Icon name="plus" size={15} />חלק</button>}
               </article>
             );

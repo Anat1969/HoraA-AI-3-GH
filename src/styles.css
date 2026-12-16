@@ -392,3 +392,10 @@ strong { font-weight: 700; }
 .sheet.fixed { background: var(--rule-soft); padding: 16px; border-top: 4px solid var(--topic); }
 .sheet.fixed .tools-n { color: var(--topic); display: grid; place-items: center; }
 .sheet.fixed .h1 { margin: 0; font-weight: 600; }
+
+/* כלים לאדריכל ברשימת החלקים: שורה עם השאר, ומתחתיה שמות הכלים */
+.rows > .tools-li { display: block; }
+.tools-row { border-top: 1px solid var(--topic); }
+.tool-names { list-style: none; margin: 0; padding: 4px 32px 8px 8px; display: grid; gap: 4px; }
+.tool-names a { font-size: 14px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.tool-names a:hover, .tool-names a:focus-visible { color: var(--topic); }

@@ -143,11 +143,19 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   // מחיקה, ביטול, וסל המחזור
   await p.click('[aria-label="מחיקת החלק"]');
   ok((await p.locator('.sheet.fixed').count()) === 1 && (await p.locator('.sheet.fixed').innerText()).includes('כלים לאדריכל'), 'בסוף הנושא יש חלק קבוע: כלים לאדריכל');
+  ok((await p.locator('.index .tools-row').count()) === 0, 'בלי כלים, השורה לא מופיעה ברשימת החלקים');
+  await p.click('.sheet.fixed >> text=קישור להדגמה');
+  await p.fill('.sheet.fixed [aria-label="שם ההדגמה"]', 'example.com/tool');
+  await p.keyboard.press('Tab');
+  await p.fill('.sheet.fixed [aria-label="שם ההדגמה"]', 'בדיקה: כלי');
+  await p.keyboard.press('Tab');
+  ok((await p.locator('.index .rows .tool-names').innerText()).includes('בדיקה: כלי'), 'כלים לאדריכל מופיע עם שאר החלקים, עם שם הכלי');
+  await p.locator('.index').screenshot({ path: path.join(__dirname, 'shots', `${p.viewportSize().width}-tools.png`) });
   await p.click('.index .tools-row');
   ok((await p.locator('.sheet.fixed.active').count()) === 1, 'לחיצה ברשימה מובילה לכלים לאדריכל');
-  ok((await p.locator('.index li .row').count()) === 2, 'חלק נמחק מהרשימה');
+  ok((await p.locator('.index li:not(.tools-li) .row').count()) === 2, 'חלק נמחק מהרשימה');
   await p.click('.toast .btn');
-  ok((await p.locator('.index li .row').count()) === 3, 'ביטול מחזיר את החלק');
+  ok((await p.locator('.index li:not(.tools-li) .row').count()) === 3, 'ביטול מחזיר את החלק');
   await settle(p);
 
   // מכשיר שני ונקי רואה את מה שנשמר
@@ -162,7 +170,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await b.page.waitForTimeout(400); await b.page.screenshot({ path: path.join(SHOTS, '390-open.png'), fullPage: true });
   await b.page.goto(BASE + '/#/map');
   await b.page.waitForSelector('.columns .col');
-  ok((await b.page.locator('.columns li .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
+  ok((await b.page.locator('.columns li:not(.tools-li) .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
   ok(await noScrollX(b.page), 'נייד, מפה: בלי גלילה אופקית');
   await b.page.waitForTimeout(600); await b.page.screenshot({ path: path.join(SHOTS, '390-map.png'), fullPage: true });
   await b.page.click('.columns .row >> nth=0');
