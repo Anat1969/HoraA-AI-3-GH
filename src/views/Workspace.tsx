@@ -5,7 +5,7 @@ import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
 import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOOLS, TOPIC_ICONS, isUrl, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { Thumb } from '../thumbs';
-import { ToolsItem, hasTools } from '../tools';
+import { Names, ToolsItem, hasTools } from '../tools';
 
 interface Props {
   items: Record<string, Item>;
@@ -102,6 +102,7 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
                   <Marks part={p} />
                 </button>
                 {!readOnly && <Reorder index={i} count={parts.length} onMove={(to) => actions.move(p.id, to)} what="החלק" />}
+                <Names item={p} />
               </li>
             ))}
             <ToolsItem lesson={lesson} pressed={!!toolsActive} />

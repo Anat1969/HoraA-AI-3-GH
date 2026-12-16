@@ -80,7 +80,7 @@ export default function App() {
   }, [st.save, st.savedAt, deleted.length, lessonId, addLesson, addPart, copied]);
 
   if (route.view === 'present' && lesson) {
-    return <Present lesson={lesson} lessonIndex={lessons.indexOf(lesson)} parts={parts} part={part} />;
+    return <Present lesson={lesson} lessonIndex={lessons.indexOf(lesson)} parts={parts} part={part} tools={route.part === TOOLS.key} />;
   }
 
   const tab = (view: Route['view'], icon: string, text: string, disabled = false) => (

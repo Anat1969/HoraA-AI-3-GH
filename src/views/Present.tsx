@@ -1,21 +1,28 @@
 // מצב הקרנה: חלק אחד על כל המסך. מלמדים מתוך השלד עצמו.
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { actions, type FileRef, type Item } from '../store';
 import { canShow, FileThumb, FileView, fileUrl, kindIcon } from '../files';
 import { go } from '../route';
-import { Check, Icon, IconButton, Rich, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
+import { Check, Icon, IconButton, Rich, TOOLS, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { readOnly } from '../route';
 import { Thumb } from '../thumbs';
+import { hasTools } from '../tools';
 
-interface Props { lesson: Item; lessonIndex: number; parts: Item[]; part?: Item }
+interface Props { lesson: Item; lessonIndex: number; parts: Item[]; part?: Item; tools?: boolean }
 
-export function Present({ lesson, lessonIndex, parts, part }: Props) {
+export function Present({ lesson, lessonIndex, parts: realParts, part: realPart, tools }: Props) {
+  // "כלים לאדריכל" הוא השקף האחרון של הנושא, כשיש בו תוכן. התוכן שלו שמור בשורת הנושא.
+  const toolsSlide = useMemo<Item | null>(() => (hasTools(lesson) ? { ...lesson, data: { ...lesson.data, title: TOOLS.title } } : null), [lesson]);
+  const parts = toolsSlide ? [...realParts, toolsSlide] : realParts;
+  const part = tools && toolsSlide ? toolsSlide : realPart;
+  const isTools = part === toolsSlide && !!toolsSlide;
+  const slideId = (p: Item) => (p === toolsSlide ? TOOLS.key : p.id);
   const [tipsOn, setTipsOn] = useState(false);
   const [embed, setEmbed] = useState<string | null>(null);
   const [file, setFile] = useState<FileRef | null>(null);
   const i = part ? parts.indexOf(part) : -1;
-  const to = (n: number) => { if (parts[n]) { setEmbed(null); setFile(null); go({ view: 'present', lesson: lesson.id, part: parts[n].id }); } };
-  const exit = () => go({ view: 'work', lesson: lesson.id, part: part?.id });
+  const to = (n: number) => { if (parts[n]) { setEmbed(null); setFile(null); go({ view: 'present', lesson: lesson.id, part: slideId(parts[n]) }); } };
+  const exit = () => go({ view: 'work', lesson: lesson.id, part: part ? slideId(part) : undefined });
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -37,7 +44,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
       <header className="present-bar">
         <span className="topic-tag"><Icon name={topicIcon(lesson)} size={18} />נושא <span className="num">{two(lessonIndex + 1)}</span></span>
         <span className="present-lesson">{lesson.data.title}</span>
-        <Check big done={!!part.data.done} disabled={readOnly} onToggle={() => actions.patch(part.id, { done: !part.data.done })} />
+        {!isTools && <Check big done={!!part.data.done} disabled={readOnly} onToggle={() => actions.patch(part.id, { done: !part.data.done })} />}
         <span className="num present-count">{two(i + 1)} / {two(parts.length)}</span>
         <IconButton icon="tip" label={tipsOn ? 'הסתרת הטיפים' : 'הצגת הטיפים'} pressed={tipsOn} onClick={() => setTipsOn(!tipsOn)} />
         <IconButton icon="full" label="מסך מלא" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }} />
@@ -45,8 +52,8 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
       </header>
 
       <main className="present-main">
-        <section className="present-text" key={part.id}>
-          <span className="num big-n">{two(i + 1)}</span>
+        <section className="present-text" key={slideId(part)}>
+          {isTools ? <span className="big-n"><Icon name={TOOLS.icon} size={56} /></span> : <span className="num big-n">{two(i + 1)}</span>}
           <h1 className="present-title">{part.data.title || 'חלק בלי שם'}</h1>
           {part.data.idea?.trim() && <p className="present-idea"><Rich text={part.data.idea} /></p>}
           {links.length + files.length > 0 && (
@@ -92,7 +99,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
       <footer className="present-nav">
         <button type="button" className="press btn" disabled={i <= 0} onClick={() => to(i - 1)}><Icon name="prev" size={18} />הקודם</button>
         <div className="dots">
-          {parts.map((p, n) => <button key={p.id} type="button" className={p.data.done ? "press dot num done" : "press dot num"} aria-pressed={n === i} title={p.data.title || 'חלק בלי שם'} onClick={() => to(n)}>{two(n + 1)}</button>)}
+          {parts.map((p, n) => <button key={slideId(p)} type="button" className={p !== toolsSlide && p.data.done ? "press dot num done" : "press dot num"} aria-pressed={n === i} title={p.data.title || 'חלק בלי שם'} onClick={() => to(n)}>{p === toolsSlide ? <Icon name={TOOLS.icon} size={16} /> : two(n + 1)}</button>)}
         </div>
         <button type="button" className="press btn" disabled={i >= parts.length - 1} onClick={() => to(i + 1)}>הבא<Icon name="next" size={18} /></button>
       </footer>

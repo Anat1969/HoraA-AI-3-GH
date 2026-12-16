@@ -83,6 +83,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('.sheet.active [aria-label="שם ההדגמה"]', 'בדיקה: הדגמה');
   await p.keyboard.press('Tab');
   ok((await p.locator('.link a.link-addr').getAttribute('href')) === 'https://example.com/demo', 'שם להדגמה לא מוחק את הכתובת');
+  ok((await p.locator('.index .rows > li:not(.tools-li) .tool-names a').first().getAttribute('href')) === 'https://example.com/demo', 'שם האפליקציה מופיע כקישור מתחת לחלק ברשימה');
   await p.waitForSelector('.link.has-thumb .thumb img', { timeout: 5000 });
   ok(true, 'לקישור יש תמונה של המסך הראשון');
   await p.setInputFiles('.sheet.active input[type=file]', { name: 'בדיקה תמונה.png', mimeType: 'image/png', buffer: PNG });

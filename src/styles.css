@@ -399,3 +399,6 @@ strong { font-weight: 700; }
 .tool-names { list-style: none; margin: 0; padding: 4px 32px 8px 8px; display: grid; gap: 4px; }
 .tool-names a { font-size: 14px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .tool-names a:hover, .tool-names a:focus-visible { color: var(--topic); }
+
+/* שמות האפליקציות מתחת לכל חלק ברשימה שבצד */
+.rows > li > .tool-names { grid-column: 1 / -1; padding-inline-start: 40px; }
