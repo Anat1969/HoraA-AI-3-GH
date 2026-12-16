@@ -3,7 +3,7 @@ import { useState, type CSSProperties } from 'react';
 import { actions, uid, type DemoLink, type FileRef, type Item, type Tip } from '../store';
 import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
-import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOPIC_ICONS, safeUrl, topicColor, topicIcon, two } from '../ui';
+import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOPIC_ICONS, isUrl, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { Thumb } from '../thumbs';
 
 interface Props {
@@ -112,6 +112,7 @@ function Sheet({ part, index, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
+  const [editUrl, setEditUrl] = useState<string | null>(null);
   const [shown, setShown] = useState<FileRef | null>(null);
   const setLinks = (next: DemoLink[]) => actions.patch(part.id, { links: next });
   const setTips = (next: Tip[]) => actions.patch(part.id, { tips: next });
@@ -151,17 +152,22 @@ function Sheet({ part, index, lessons, lesson, onRemove }: SheetProps) {
         <h3 className="block-h"><Icon name="demo" />הדגמה</h3>
         <ul className="links">
           {links.map((l) => {
-            const href = safeUrl(l.url);
+            const { raw, name, href } = linkParts(l);
+            const set = (label: string, url: string) => setLinks(links.map((x) => (x.id === l.id ? { ...x, label, url } : x)));
+            const editing = !href || editUrl === l.id;
             return (
               <li key={l.id} className="link has-thumb">
-                <Thumb url={l.url} label={l.label} />
-                <Editable className="link-label" single value={l.label} onChange={(v) => setLinks(links.map((x) => (x.id === l.id ? { ...x, label: v } : x)))} placeholder="שם ההדגמה" label="שם ההדגמה" readOnly={readOnly} />
-                {!readOnly && <Editable className="link-url" single ltr value={l.url} onChange={(v) => setLinks(links.map((x) => (x.id === l.id ? { ...x, url: v.trim() } : x)))} placeholder="https://" label="כתובת ההדגמה" />}
-                {href ? (
-                  <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={16} />פתיחה</a>
-                ) : (
-                  <span className="hint">{l.url ? 'הכתובת לא תקינה' : 'חסרה כתובת'}</span>
-                )}
+                <Thumb url={raw} label={name} />
+                <span className="link-text">
+                  <Editable className="link-label" single value={name} onChange={(v) => (isUrl(v) && !raw ? set('', v.trim()) : set(v, raw))} placeholder="שם ההדגמה (לא חובה)" label="שם ההדגמה" readOnly={readOnly} />
+                  {editing ? (
+                    !readOnly && <Editable className="link-url" single ltr value={raw} onChange={(v) => { set(name, v.trim()); setEditUrl(null); }} placeholder="להדביק כאן כתובת: https://" label="כתובת ההדגמה" />
+                  ) : (
+                    <a className="link-addr num" dir="ltr" href={href} target="_blank" rel="noopener noreferrer" title="פתיחת האפליקציה">{shortUrl(href)}</a>
+                  )}
+                </span>
+                {raw && !href && <span className="hint">הכתובת לא תקינה</span>}
+                {!readOnly && href && !editing && <IconButton icon="pen" label="עריכת הכתובת" onClick={() => setEditUrl(l.id)} />}
                 {!readOnly && <IconButton icon="trash" label="מחיקת ההדגמה" onClick={() => setLinks(links.filter((x) => x.id !== l.id))} />}
               </li>
             );

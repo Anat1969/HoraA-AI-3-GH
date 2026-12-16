@@ -96,6 +96,17 @@ export function Rich({ text }: { text: string }) {
 export const two = (n: number) => String(n).padStart(2, '0');
 
 /** רק קישורי רשת נפתחים. כל דבר אחר מוחזר ריק. */
+/** נראה כמו כתובת: בלי רווחים, עם http או עם נקודה ושם מתחם. */
+export const isUrl = (t: string | undefined) => /^(https?:\/\/\S+|(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?)$/i.test((t || '').trim());
+/** קישור כמו שהוא נכתב בפועל: כתובת שהודבקה בשדה השם נחשבת כתובת. */
+export function linkParts(l: { label: string; url: string }) {
+  const inName = !l.url.trim() && isUrl(l.label);
+  const raw = inName ? l.label.trim() : l.url;
+  return { raw, name: inName ? '' : l.label, href: safeUrl(raw) };
+}
+/** כתובת לקריאה: בלי https ובלי לוכסן בסוף. */
+export const shortUrl = (href: string) => href.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
 export function safeUrl(raw: string | undefined): string {
   const t = (raw || '').trim();
   if (!t) return '';
@@ -110,7 +121,7 @@ export interface Fill { idea: boolean; demo: number; tips: number }
 export function fillOf(part: Item): Fill {
   return {
     idea: !!part.data.idea?.trim(),
-    demo: (part.data.links || []).filter((l) => safeUrl(l.url)).length + (part.data.files || []).length,
+    demo: (part.data.links || []).filter((l) => linkParts(l).href).length + (part.data.files || []).length,
     tips: (part.data.tips || []).filter((t) => t.text.trim()).length,
   };
 }

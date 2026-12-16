@@ -75,9 +75,14 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק א');
   await p.fill('[aria-label="הרעיון"]', 'בדיקה: זה הרעיון של החלק הראשון.\nשורה שנייה של הרעיון.');
   await p.click('text=קישור להדגמה');
+  // ענת מדביקה את הכתובת בשדה הראשון: זה חייב לעבוד.
+  await p.fill('[aria-label="שם ההדגמה"]', 'example.com/demo');
+  await p.keyboard.press('Tab');
+  ok((await p.locator('.link a.link-addr').getAttribute('href')) === 'https://example.com/demo', 'כתובת שהודבקה בשדה השם הופכת לקישור');
+  ok((await p.locator('.link a.thumb').getAttribute('href')) === 'https://example.com/demo', 'התמונה היא קישור לאפליקציה');
   await p.fill('[aria-label="שם ההדגמה"]', 'בדיקה: הדגמה');
-  await p.fill('[aria-label="כתובת ההדגמה"]', 'example.com/demo');
-  ok((await p.locator('.link a.primary').getAttribute('href')) === 'https://example.com/demo', 'כתובת בלי https מושלמת לבד');
+  await p.keyboard.press('Tab');
+  ok((await p.locator('.link a.link-addr').getAttribute('href')) === 'https://example.com/demo', 'שם להדגמה לא מוחק את הכתובת');
   await p.waitForSelector('.link.has-thumb .thumb img', { timeout: 5000 });
   ok(true, 'לקישור יש תמונה של המסך הראשון');
   await p.setInputFiles('.sheet input[type=file]', { name: 'בדיקה תמונה.png', mimeType: 'image/png', buffer: PNG });

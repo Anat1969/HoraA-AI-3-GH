@@ -365,3 +365,10 @@ strong { font-weight: 700; }
 .file-thumb { position: relative; border: 0; cursor: pointer; }
 .file-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; background: #1a1a18; }
 .thumb-play { position: absolute; inset-block-end: 6px; inset-inline-start: 6px; display: grid; place-items: center; width: 28px; height: 28px; background: rgba(26, 26, 24, .78); color: #fff; }
+
+/* קישור להדגמה: התמונה והכתובת הן הקישור עצמו */
+.link.has-thumb:not(.file) { grid-template-columns: 144px minmax(0, 1fr) auto auto; }
+.link-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.link-addr { font-size: 13px; color: var(--act); text-align: right; text-decoration: underline; text-underline-offset: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.link-addr:hover, .link-addr:focus-visible { color: var(--ink); }
+@media (max-width: 720px) { .link.has-thumb:not(.file) { grid-template-columns: 96px minmax(0, 1fr) auto auto; } .link.has-thumb:not(.file) .thumb { grid-row: auto; } }

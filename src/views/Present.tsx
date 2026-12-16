@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { actions, type FileRef, type Item } from '../store';
 import { canShow, FileThumb, FileView, fileUrl, kindIcon } from '../files';
 import { go } from '../route';
-import { Check, Icon, IconButton, Rich, safeUrl, topicColor, topicIcon, two } from '../ui';
+import { Check, Icon, IconButton, Rich, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { readOnly } from '../route';
 import { Thumb } from '../thumbs';
 
@@ -28,7 +28,7 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
   });
 
   if (!part) return null;
-  const links = (part.data.links || []).filter((l) => safeUrl(l.url));
+  const links = (part.data.links || []).filter((l) => linkParts(l).href);
   const files = part.data.files || [];
   const tips = (part.data.tips || []).filter((t) => t.text.trim());
 
@@ -52,11 +52,12 @@ export function Present({ lesson, lessonIndex, parts, part }: Props) {
           {links.length + files.length > 0 && (
             <div className="present-links">
               {links.map((l) => {
-                const href = safeUrl(l.url);
+                const { raw, name, href } = linkParts(l);
+                if (!href) return null;
                 return (
                   <span className="present-link" key={l.id}>
-                    <Thumb url={l.url} label={l.label} />
-                    <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={18} />{l.label || 'הדגמה'}</a>
+                    <Thumb url={raw} label={name} />
+                    <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={18} />{name || shortUrl(href)}</a>
                     <IconButton icon="embed" label="הצגה בתוך המסך" pressed={embed === href} onClick={() => { setFile(null); setEmbed(embed === href ? null : href); }} />
                   </span>
                 );
