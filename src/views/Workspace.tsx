@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { actions, uid, type DemoLink, type FileRef, type Item, type Tip } from '../store';
 import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
-import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOPIC_ICONS, isUrl, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
+import { Check, Editable, Icon, IconButton, Marks, PALETTE, Reorder, TOOLS, TOPIC_ICONS, isUrl, linkParts, shortUrl, topicColor, topicIcon, two } from '../ui';
 import { Thumb } from '../thumbs';
 
 interface Props {
@@ -15,9 +15,10 @@ interface Props {
   onAddLesson: () => void;
   onAddPart: (lessonId: string) => void;
   onRemove: (it: Item) => void;
+  toolsActive?: boolean;
 }
 
-export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart, onRemove }: Props) {
+export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart, onRemove, toolsActive }: Props) {
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [look, setLook] = useState(false);
@@ -69,16 +70,16 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
       </section>
 
       <div className="focus-aside">
-        {parts.length ? (
-          <div className="sheets scroll-in">
-            {parts.map((p, i) => <Sheet key={p.id} part={p} index={i} active={p.id === part?.id} lessons={lessons} lesson={lesson} onRemove={onRemove} />)}
-          </div>
-        ) : (
-          <section className="sheet empty">
-            <h2 className="h2">בנושא הזה עוד אין חלקים.</h2>
-            {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
-          </section>
-        )}
+        <div className="sheets scroll-in">
+          {parts.map((p, i) => <Sheet key={p.id} part={p} index={i} active={!toolsActive && p.id === part?.id} lessons={lessons} lesson={lesson} onRemove={onRemove} />)}
+          {!parts.length && (
+            <section className="sheet empty">
+              <h2 className="h2">בנושא הזה עוד אין חלקים.</h2>
+              {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
+            </section>
+          )}
+          <Sheet key={`${lesson.id}-tools`} fixed part={lesson} index={parts.length} active={!!toolsActive} lessons={lessons} lesson={lesson} onRemove={onRemove} />
+        </div>
 
         <aside className="index">
           <div className="label">חלקי הנושא: עברנו על <span className="num">{covered}</span> מתוך <span className="num">{parts.length}</span></div>
@@ -104,15 +105,20 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
             ))}
           </ol>
           {!readOnly && <button type="button" className="press add" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={15} />חלק</button>}
+          <button type="button" className="row press tools-row" aria-pressed={!!toolsActive} onClick={() => go({ view: 'work', lesson: lesson.id, part: TOOLS.key })}>
+            <Icon name={TOOLS.icon} size={16} />
+            <span className="row-t">{TOOLS.title}</span>
+            <Marks part={lesson} />
+          </button>
         </aside>
       </div>
     </main>
   );
 }
 
-interface SheetProps { part: Item; index: number; active: boolean; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
+interface SheetProps { part: Item; index: number; active: boolean; fixed?: boolean; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
 
-function Sheet({ part, index, active, lessons, lesson, onRemove }: SheetProps) {
+function Sheet({ part, index, active, fixed, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
@@ -130,8 +136,16 @@ function Sheet({ part, index, active, lessons, lesson, onRemove }: SheetProps) {
   };
 
   return (
-    <section ref={box} className={active ? 'sheet active' : 'sheet'} id={`part-${part.id}`}>
+    <section ref={box} className={`sheet${active ? ' active' : ''}${fixed ? ' fixed' : ''}`} id={fixed ? `tools-${part.id}` : `part-${part.id}`}>
       <header className="sheet-head">
+        {fixed ? (
+          <>
+            <span className="big-n tools-n"><Icon name={TOOLS.icon} size={40} /></span>
+            <h2 className="h1">{TOOLS.title}</h2>
+            <span />
+          </>
+        ) : (
+          <>
         <span className="num big-n">{two(index + 1)}</span>
         <Editable className="h1" single value={part.data.title || ''} onChange={(v) => actions.patch(part.id, { title: v })} placeholder="שם החלק" label="שם החלק" readOnly={readOnly} autoFocus={active && !part.data.title && !readOnly} />
         <div className="tools">
@@ -148,11 +162,13 @@ function Sheet({ part, index, active, lessons, lesson, onRemove }: SheetProps) {
             </>
           )}
         </div>
+          </>
+        )}
       </header>
 
       <div className="block idea">
         <h3 className="block-h"><Icon name="idea" />רעיון</h3>
-        <Editable className="idea-text" value={part.data.idea || ''} onChange={(v) => actions.patch(part.id, { idea: v })} placeholder="מה החלק הזה מלמד" label="הרעיון" readOnly={readOnly} voice />
+        <Editable className="idea-text" value={part.data.idea || ''} onChange={(v) => actions.patch(part.id, { idea: v })} placeholder={fixed ? 'מה האדריכל לוקח מהנושא הזה לעבודה' : 'מה החלק הזה מלמד'} label="הרעיון" readOnly={readOnly} voice />
       </div>
 
       <div className="block demo">

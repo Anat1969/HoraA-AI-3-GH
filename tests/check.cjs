@@ -142,9 +142,12 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.goBack(); await p.waitForSelector('.sheet');
   // מחיקה, ביטול, וסל המחזור
   await p.click('[aria-label="מחיקת החלק"]');
-  ok((await p.locator('.index .row').count()) === 2, 'חלק נמחק מהרשימה');
+  ok((await p.locator('.sheet.fixed').count()) === 1 && (await p.locator('.sheet.fixed').innerText()).includes('כלים לאדריכל'), 'בסוף הנושא יש חלק קבוע: כלים לאדריכל');
+  await p.click('.index .tools-row');
+  ok((await p.locator('.sheet.fixed.active').count()) === 1, 'לחיצה ברשימה מובילה לכלים לאדריכל');
+  ok((await p.locator('.index li .row').count()) === 2, 'חלק נמחק מהרשימה');
   await p.click('.toast .btn');
-  ok((await p.locator('.index .row').count()) === 3, 'ביטול מחזיר את החלק');
+  ok((await p.locator('.index li .row').count()) === 3, 'ביטול מחזיר את החלק');
   await settle(p);
 
   // מכשיר שני ונקי רואה את מה שנשמר
@@ -159,7 +162,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await b.page.waitForTimeout(400); await b.page.screenshot({ path: path.join(SHOTS, '390-open.png'), fullPage: true });
   await b.page.goto(BASE + '/#/map');
   await b.page.waitForSelector('.columns .col');
-  ok((await b.page.locator('.columns .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
+  ok((await b.page.locator('.columns li .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
   ok(await noScrollX(b.page), 'נייד, מפה: בלי גלילה אופקית');
   await b.page.waitForTimeout(600); await b.page.screenshot({ path: path.join(SHOTS, '390-map.png'), fullPage: true });
   await b.page.click('.columns .row >> nth=0');

@@ -70,6 +70,8 @@ export function Reorder({ index, count, onMove, what, side }: { index: number; c
 }
 
 // סדר הקשת בענן, מאדום והלאה. כל גוון כהה מספיק לטקסט לבן.
+/** החלק הקבוע שבסוף כל נושא. התוכן שלו נשמר בשורת הנושא עצמה (idea, links, tips, files). */
+export const TOOLS = { key: 'tools', title: 'כלים לאדריכל', icon: 'compass' };
 export const PALETTE = ['#c0322b', '#c75a0e', '#a67c00', '#1f7a3f', '#0f7a80', '#1f5fa8', '#3d3fa3', '#7a2f96'];
 export const TOPIC_ICONS = ['sheet', 'building', 'grid', 'pen', 'cube', 'layers', 'compass', 'code', 'chat', 'eye', 'image', 'video', 'slides', 'idea'];
 /** צבע ואייקון של נושא. בלי בחירה: צבע לפי המקום בסדר, ואייקון גיליון. */

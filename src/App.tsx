@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { actions, children, COURSE_ID, load, useStore, type Item } from './store';
-import { Icon } from './ui';
+import { Icon, TOOLS } from './ui';
 import { go, onRoute, parse, readOnly, type Route } from './route';
 import { CourseMap } from './views/CourseMap';
 import { Workspace } from './views/Workspace';
@@ -127,7 +127,7 @@ export default function App() {
       ) : route.view === 'map' || !lesson ? (
         <CourseMap items={st.items} lessons={lessons} loaded={st.loaded} onAddLesson={addLesson} onAddPart={addPart} />
       ) : (
-        <Workspace items={st.items} lessons={lessons} lesson={lesson} parts={parts} part={part} onAddLesson={addLesson} onAddPart={addPart} onRemove={remove} />
+        <Workspace items={st.items} lessons={lessons} lesson={lesson} parts={parts} part={part} onAddLesson={addLesson} onAddPart={addPart} onRemove={remove} toolsActive={route.part === TOOLS.key} />
       )}
 
       {trash && <Trash items={st.items} deleted={deleted} onClose={() => setTrash(false)} />}

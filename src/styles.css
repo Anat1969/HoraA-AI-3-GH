@@ -383,3 +383,12 @@ strong { font-weight: 700; }
 .sheets > .sheet { scroll-margin-top: 4px; border-top: 2px solid var(--topic); padding-top: 16px; }
 .sheets > .sheet:first-child { border-top: 0; padding-top: 4px; }
 @media (max-width: 720px) { .sheets { overflow: visible; padding-bottom: 24px; } .sheets > .sheet { scroll-margin-top: 64px; } }
+
+/* החלק הקבוע בסוף כל נושא: כלים לאדריכל */
+.tools-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; text-align: start; border-top: 2px solid var(--topic); color: var(--topic); font-weight: 600; }
+.tools-row .row-t { flex: 1; min-width: 0; color: var(--ink); }
+.tools-row[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.tools-row[aria-pressed="true"] .row-t { color: #fff; }
+.sheet.fixed { background: var(--rule-soft); padding: 16px; border-top: 4px solid var(--topic); }
+.sheet.fixed .tools-n { color: var(--topic); display: grid; place-items: center; }
+.sheet.fixed .h1 { margin: 0; font-weight: 600; }
