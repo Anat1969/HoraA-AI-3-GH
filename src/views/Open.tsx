@@ -64,11 +64,12 @@ export function Open({ items, lessons }: { items: Record<string, Item>; lessons:
             <h2 className="block-h">הייקו לכריכה</h2>
             <Editable className="haiku-text" value={courseText(course, 'haiku')} onChange={(v) => actions.patchCourse({ haiku: v })} placeholder="שלוש שורות קצרות" label="הייקו" readOnly={readOnly} />
           </div>
-          <div className="block demo">
-            <h2 className="block-h"><Icon name="demo" />קבצי הקורס</h2>
-            {!readOnly && <p className="hint">סרטון שמועלה כאן, למשל סרטון היכרות, מופיע גם בכריכה.</p>}
-            <Files itemId={COURSE_ID} readOnly={readOnly} onShow={setShown} />
-          </div>
+          {(course?.data.files || []).length > 0 && (
+            <div className="block demo">
+              <h2 className="block-h"><Icon name="demo" />קבצי הקורס</h2>
+              <Files itemId={COURSE_ID} readOnly={readOnly} onShow={setShown} noAdd />
+            </div>
+          )}
         </section>
       </div>
       {shown && <FileDialog file={shown} onClose={() => setShown(null)} />}

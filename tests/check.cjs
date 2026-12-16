@@ -61,6 +61,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.goto(BASE + '/#/open');
   await p.waitForSelector('.page-card');
   ok((await p.locator('.page-card').count()) === 4, 'פתיחה: מפת ארבעת הדפים');
+  ok((await p.locator('input[type=file]').count()) === 0, 'פתיחה: אין העלאת קובץ');
   await p.goto(BASE + '/#/map');
   await p.waitForSelector('.empty .btn.primary');
   ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו בסרגל');
