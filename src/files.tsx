@@ -69,10 +69,12 @@ const ERR: Record<string, string> = {
   net: 'אין חיבור לרשת. הקובץ לא עלה.',
 };
 
-interface Props { itemId: string; readOnly: boolean; onShow: (f: FileRef) => void; shown?: string | null }
+/** noAdd: בלי הוספה ובלי הסרה. קובץ שכבר קיים ממשיך להופיע (ענת, 16.12.2026: בנושאים מספיקים קישורים). */
+interface Props { itemId: string; readOnly: boolean; onShow: (f: FileRef) => void; shown?: string | null; noAdd?: boolean }
 
 /** רשימת הקבצים של פריט, עם העלאה בלחיצה או בגרירה. אותו רכיב לחלק ולקורס. */
-export function Files({ itemId, readOnly, onShow, shown }: Props) {
+export function Files({ itemId, readOnly: ro, onShow, shown, noAdd }: Props) {
+  const readOnly = ro || !!noAdd;
   const st = useStore();
   const files = st.items[itemId]?.data.files || [];
   const input = useRef<HTMLInputElement>(null);
@@ -118,7 +120,7 @@ export function Files({ itemId, readOnly, onShow, shown }: Props) {
             <FileThumb file={f} pressed={shown === f.id} onClick={() => onShow(f)} />
             <span className="file-name" title={KIND_NAME[kindOf(f)]}>
               <Icon name={kindIcon(f)} />
-              <Editable className="link-label" single value={f.name} onChange={(v) => setFiles(files.map((x) => (x.id === f.id ? { ...x, name: v } : x)))} placeholder="שם הקובץ" label="שם הקובץ" readOnly={readOnly} />
+              <Editable className="link-label" single value={f.name} onChange={(v) => setFiles(files.map((x) => (x.id === f.id ? { ...x, name: v } : x)))} placeholder="שם הקובץ" label="שם הקובץ" readOnly={ro} />
             </span>
             <span className="hint num">{sizeText(f.size)}</span>
             {canShow(f) ? (

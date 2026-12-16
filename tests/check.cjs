@@ -86,14 +86,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   ok((await p.locator('.index .rows > li:not(.tools-li) .tool-names a').first().getAttribute('href')) === 'https://example.com/demo', 'שם האפליקציה מופיע כקישור מתחת לחלק ברשימה');
   await p.waitForSelector('.link.has-thumb .thumb img', { timeout: 5000 });
   ok(true, 'לקישור יש תמונה של המסך הראשון');
-  await p.setInputFiles('.sheet.active input[type=file]', { name: 'בדיקה תמונה.png', mimeType: 'image/png', buffer: PNG });
-  await p.waitForSelector('.link.file');
-  ok((await p.locator('.link.file').count()) === 1, 'קובץ עלה ונוסף מתחת לקישור');
-  await p.click('.link.file .btn.primary');
-  await p.waitForSelector('.dialog.viewer img');
-  ok(true, 'תמונה מוצגת בתוך המסך');
-  await p.keyboard.press('Escape').catch(() => {});
-  await p.click('.dialog.viewer [aria-label="סגירה"]');
+  ok((await p.locator('.sheets input[type=file], .sheets .add >> text=קובץ').count()) === 0, 'בנושאים אין הוספת קובץ, רק קישורים להדגמה');
   await p.fill('.sheet.active [aria-label="טיפ חדש"]', 'בדיקה: טיפ ראשון');
   await p.keyboard.press('Enter');
   await p.fill('.sheet.active [aria-label="טיפ חדש"]', 'בדיקה: טיפ שני');

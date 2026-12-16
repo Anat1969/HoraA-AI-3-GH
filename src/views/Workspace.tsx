@@ -215,7 +215,7 @@ function Sheet({ part, index, prev, next, active, fixed, lessons, lesson, onRemo
           })}
         </ul>
         {!readOnly && <button type="button" className="press add" onClick={() => setLinks([...links, { id: uid(), label: '', url: '' }])}><Icon name="plus" size={15} />קישור להדגמה</button>}
-        <Files itemId={part.id} readOnly={readOnly} onShow={setShown} />
+        <Files itemId={part.id} readOnly={readOnly} onShow={setShown} noAdd />
         {shown && <FileDialog file={shown} onClose={() => setShown(null)} />}
       </div>
 
