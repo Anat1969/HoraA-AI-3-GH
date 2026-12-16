@@ -1,0 +1,84 @@
+// מצב הקרנה: חלק אחד על כל המסך. מלמדים מתוך השלד עצמו.
+import { useEffect, useState } from 'react';
+import type { Item } from '../store';
+import { go } from '../route';
+import { Icon, IconButton, safeUrl, two } from '../ui';
+
+interface Props { lesson: Item; lessonIndex: number; parts: Item[]; part?: Item }
+
+export function Present({ lesson, lessonIndex, parts, part }: Props) {
+  const [tipsOn, setTipsOn] = useState(false);
+  const [embed, setEmbed] = useState<string | null>(null);
+  const i = part ? parts.indexOf(part) : -1;
+  const to = (n: number) => { if (parts[n]) { setEmbed(null); go({ view: 'present', lesson: lesson.id, part: parts[n].id }); } };
+  const exit = () => go({ view: 'work', lesson: lesson.id, part: part?.id });
+
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); to(i + 1); }
+      if (e.key === 'ArrowRight' || e.key === 'PageUp') { e.preventDefault(); to(i - 1); }
+      if (e.key === 'Escape') { if (embed) setEmbed(null); else exit(); }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+
+  if (!part) return null;
+  const links = (part.data.links || []).filter((l) => safeUrl(l.url));
+  const tips = (part.data.tips || []).filter((t) => t.text.trim());
+
+  return (
+    <div className={embed ? 'present with-embed' : 'present'}>
+      <header className="present-bar">
+        <span className="label">שיעור <span className="num">{two(lessonIndex + 1)}</span></span>
+        <span className="present-lesson">{lesson.data.title}</span>
+        <span className="num present-count">{two(i + 1)} / {two(parts.length)}</span>
+        <IconButton icon="tip" label={tipsOn ? 'הסתרת הטיפים' : 'הצגת הטיפים'} pressed={tipsOn} onClick={() => setTipsOn(!tipsOn)} />
+        <IconButton icon="full" label="מסך מלא" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }} />
+        <IconButton icon="close" label="יציאה מההקרנה" onClick={exit} />
+      </header>
+
+      <main className="present-main">
+        <section className="present-text" key={part.id}>
+          <span className="num big-n">{two(i + 1)}</span>
+          <h1 className="present-title">{part.data.title || 'חלק בלי שם'}</h1>
+          {part.data.idea?.trim() && <p className="present-idea">{part.data.idea}</p>}
+          {links.length > 0 && (
+            <div className="present-links">
+              {links.map((l) => {
+                const href = safeUrl(l.url);
+                return (
+                  <span className="present-link" key={l.id}>
+                    <a className="press btn primary" href={href} target="_blank" rel="noopener noreferrer"><Icon name="open" size={18} />{l.label || 'הדגמה'}</a>
+                    <IconButton icon="embed" label="הצגה בתוך המסך" pressed={embed === href} onClick={() => setEmbed(embed === href ? null : href)} />
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {tipsOn && (
+            tips.length ? (
+              <ol className="present-tips">
+                {tips.map((t, n) => <li key={t.id}><span className="num">{n + 1}</span>{t.text}</li>)}
+              </ol>
+            ) : <p className="hint">לחלק הזה עוד אין טיפים.</p>
+          )}
+        </section>
+        {embed && (
+          <section className="present-embed">
+            <iframe src={embed} title="הדגמה" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads" />
+            <p className="hint">אם המסגרת ריקה, האתר לא מאפשר הצגה פנימית. הכפתור הבורדו פותח אותו בלשונית.</p>
+          </section>
+        )}
+      </main>
+
+      <footer className="present-nav">
+        <button type="button" className="press btn" disabled={i <= 0} onClick={() => to(i - 1)}><Icon name="prev" size={18} />הקודם</button>
+        <div className="dots">
+          {parts.map((p, n) => <button key={p.id} type="button" className="press dot num" aria-pressed={n === i} title={p.data.title || 'חלק בלי שם'} onClick={() => to(n)}>{two(n + 1)}</button>)}
+        </div>
+        <button type="button" className="press btn" disabled={i >= parts.length - 1} onClick={() => to(i + 1)}>הבא<Icon name="next" size={18} /></button>
+      </footer>
+    </div>
+  );
+}

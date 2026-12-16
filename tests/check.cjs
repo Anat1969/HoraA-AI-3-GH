@@ -1,0 +1,137 @@
+// בדיקת מסירה: זרימה מלאה מול ענן מדומה בזיכרון, מכשיר שני, מצב צפייה, וצילומי מסך ב-1440 וב-390.
+// הרצה: npm run build && npm run preview (ברקע) && npm run check
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const SHOTS = path.join(__dirname, 'shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const cloud = new Map();
+let failed = 0;
+const ok = (cond, name) => { console.log(`${cond ? 'עבר ' : 'נכשל'} ${name}`); if (!cond) failed++; };
+
+async function device(browser, viewport) {
+  const ctx = await browser.newContext({ viewport, locale: 'he-IL', deviceScaleFactor: 1 });
+  await ctx.route('**/ai-menu.js', (r) => r.fulfill({ path: path.join(__dirname, 'ai-menu.local.js'), contentType: 'application/javascript' }));
+  await ctx.route('**/rest/v1/**', async (route) => {
+    const req = route.request();
+    const url = req.url();
+    if (req.method() === 'GET') return route.fulfill({ json: [...cloud.values()] });
+    const b = req.postDataJSON();
+    if (url.includes('horaa_save')) {
+      const prev = cloud.get(b.p_id);
+      cloud.set(b.p_id, { id: b.p_id, kind: b.p_kind, parent_id: b.p_parent, position: b.p_position, data: b.p_data, deleted_at: prev ? prev.deleted_at : null });
+    } else if (url.includes('horaa_remove')) {
+      const prev = cloud.get(b.p_id);
+      if (prev) prev.deleted_at = b.p_deleted ? new Date().toISOString() : null;
+    }
+    return route.fulfill({ json: {} });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return { ctx, page, errors };
+}
+
+const noScrollX = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+const noOverflow = (page) => page.evaluate(() => [...document.querySelectorAll('.row-t, .col-title, .present-title, .btn')].every((el) => el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).textOverflow === 'ellipsis'));
+const settle = (page) => page.waitForFunction(() => !document.querySelector('.save[data-state="saving"]'), null, { timeout: 8000 });
+
+(async () => {
+  const browser = await chromium.launch();
+  const a = await device(browser, { width: 1440, height: 900 });
+  const p = a.page;
+
+  await p.goto(BASE);
+  await p.waitForSelector('.empty .btn.primary');
+  ok(await p.locator('ai-menu .logo').isVisible(), 'כפתור הלוגו בסרגל');
+  ok(!(await p.locator('header >> text=העתקת קישור').first().isVisible().catch(() => false)), 'אין כפתורי פיתוח חופשיים בסרגל');
+  ok((await p.locator('.col').count()) === 0, 'השלד נפתח ריק, בלי תוכן מומצא');
+  await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-empty.png') });
+
+  await p.click('.empty .btn.primary');
+  await p.fill('[aria-label="שם השיעור"]', 'בדיקה: שיעור ראשון');
+  await p.fill('[aria-label="על השיעור"]', 'בדיקה: שורה על השיעור');
+  await p.click('.sheet.empty .btn.primary');
+  await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק א');
+  await p.fill('[aria-label="הרעיון"]', 'בדיקה: זה הרעיון של החלק הראשון.\nשורה שנייה של הרעיון.');
+  await p.click('text=קישור להדגמה');
+  await p.fill('[aria-label="שם ההדגמה"]', 'בדיקה: הדגמה');
+  await p.fill('[aria-label="כתובת ההדגמה"]', 'example.com/demo');
+  ok((await p.locator('.link a.primary').getAttribute('href')) === 'https://example.com/demo', 'כתובת בלי https מושלמת לבד');
+  await p.fill('[aria-label="טיפ חדש"]', 'בדיקה: טיפ ראשון');
+  await p.keyboard.press('Enter');
+  await p.fill('[aria-label="טיפ חדש"]', 'בדיקה: טיפ שני');
+  await p.keyboard.press('Enter');
+  ok((await p.locator('.tip-list .tip').count()) === 2, 'שני טיפים נוספו ב-Enter');
+
+  await p.click('.index .add');
+  await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק ב');
+  await p.click('.index .add');
+  await p.fill('[aria-label="שם החלק"]', 'בדיקה: חלק ג, עם שם ארוך במיוחד כדי לבדוק שהטקסט לא בורח מהמסגרת שלו');
+  await p.click('[aria-label="החלק מוקדם יותר"]');
+  ok((await p.locator('.index .row').nth(1).innerText()).includes('חלק ג'), 'חלק זז למעלה בסדר');
+  await p.fill('[aria-label="כתובת ההדגמה"]', 'javascript:alert(1)').catch(() => {});
+  await p.click('.index .row >> nth=0');
+  await settle(p);
+  ok(cloud.size === 4, `ארבעה פריטים נשמרו בענן (${cloud.size})`);
+  ok(await noScrollX(p), 'מערך: בלי גלילה אופקית ב-1440');
+  ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'מערך: בגודל המסך, בלי גלילת דף');
+  await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-work.png') });
+
+  await p.click('.brand');
+  await p.waitForSelector('.columns .col');
+  ok((await p.locator('.counts').innerText()).includes('בלי הדגמה'), 'המפה מחשבת מה חסר');
+  ok(await noOverflow(p), 'מפה: טקסט לא בורח');
+  await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-map.png') });
+
+  await p.click('.columns .row >> nth=0');
+  await p.click('[aria-label="הקרנת החלק"]');
+  await p.waitForSelector('.present-title');
+  ok((await p.locator('.present-title').innerText()).includes('חלק א'), 'הקרנה נפתחת בחלק הנבחר');
+  await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-present.png') });
+  await p.keyboard.press('ArrowLeft');
+  await p.waitForFunction(() => document.querySelector('.present-count').textContent.startsWith('02'));
+  ok(true, 'חץ שמאלה מעביר לחלק הבא');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('.sheet');
+
+  // מחיקה, ביטול, וסל המחזור
+  await p.click('[aria-label="מחיקת החלק"]');
+  ok((await p.locator('.index .row').count()) === 2, 'חלק נמחק מהרשימה');
+  await p.click('.toast .btn');
+  ok((await p.locator('.index .row').count()) === 3, 'ביטול מחזיר את החלק');
+  await settle(p);
+
+  // מכשיר שני ונקי רואה את מה שנשמר
+  const b = await device(browser, { width: 390, height: 844 });
+  await b.page.goto(BASE);
+  await b.page.waitForSelector('.columns .col');
+  ok((await b.page.locator('.columns .row').count()) === 3, 'מכשיר שני רואה את שלושת החלקים');
+  ok(await noScrollX(b.page), 'נייד, מפה: בלי גלילה אופקית');
+  await b.page.waitForTimeout(600); await b.page.screenshot({ path: path.join(SHOTS, '390-map.png'), fullPage: true });
+  await b.page.click('.columns .row >> nth=0');
+  await b.page.waitForSelector('.sheet');
+  ok(await noScrollX(b.page), 'נייד, מערך: בלי גלילה אופקית');
+  await b.page.waitForTimeout(600); await b.page.screenshot({ path: path.join(SHOTS, '390-work.png'), fullPage: true });
+  await b.page.click('[aria-label="הקרנת החלק"]');
+  await b.page.waitForSelector('.present-title');
+  ok(await noScrollX(b.page), 'נייד, הקרנה: בלי גלילה אופקית');
+  await b.page.waitForTimeout(600); await b.page.screenshot({ path: path.join(SHOTS, '390-present.png'), fullPage: true });
+
+  // קישור צפייה לסטודנטים
+  const c = await device(browser, { width: 1440, height: 900 });
+  await c.page.goto(`${BASE}/?view=1`);
+  await c.page.waitForSelector('.columns .col');
+  await c.page.click('.columns .row >> nth=0');
+  await c.page.waitForSelector('.sheet');
+  ok((await c.page.locator('textarea, .add, [aria-label="מחיקת החלק"]').count()) === 0, 'מצב צפייה: בלי שדות ובלי כפתורי עריכה');
+  await c.page.waitForTimeout(600); await c.page.screenshot({ path: path.join(SHOTS, '1440-view.png') });
+
+  const errors = [...a.errors, ...b.errors, ...c.errors];
+  ok(errors.length === 0, `בלי שגיאות בדפדפן ${errors.join(' | ')}`);
+  await browser.close();
+  console.log(failed ? `נכשלו ${failed} בדיקות` : 'כל הבדיקות עברו');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
