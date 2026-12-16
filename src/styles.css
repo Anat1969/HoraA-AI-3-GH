@@ -372,3 +372,8 @@ strong { font-weight: 700; }
 .link-addr { font-size: 13px; color: var(--act); text-align: right; text-decoration: underline; text-underline-offset: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
 .link-addr:hover, .link-addr:focus-visible { color: var(--ink); }
 @media (max-width: 720px) { .link.has-thumb:not(.file) { grid-template-columns: 96px minmax(0, 1fr) auto auto; } .link.has-thumb:not(.file) .thumb { grid-row: auto; } }
+
+/* מפת הקורס: הנושאים נשברים לשורות, והכול נגיש בגלילה אחת למטה */
+.columns { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: max-content; align-content: start; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); justify-content: stretch; overflow-x: hidden; overflow-y: auto; padding-bottom: 32px; }
+.lessons { flex-wrap: wrap; }
+@media (max-width: 720px) { .columns { grid-template-columns: minmax(0, 1fr); overflow: visible; } }
