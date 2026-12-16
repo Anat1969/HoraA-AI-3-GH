@@ -259,7 +259,7 @@ li[draggable="true"] { cursor: grab; }
 .page-card .icon { grid-row: span 2; }
 .page-card b { font-family: var(--head); font-weight: 500; font-size: var(--fs-h3); line-height: 1.2; }
 .page-card span:last-child { color: var(--ink-soft); grid-column: 3; }
-.haiku-text { font-size: var(--fs-h3); line-height: 1.6; }
+.haiku-text { font-family: "Playpen Sans Hebrew", var(--body, sans-serif), cursive; font-weight: 300; font-size: var(--fs-h3); line-height: 1.9; }
 .open .sub b { font-weight: 600; color: var(--ink); }
 @media (max-width: 860px) {
   .open-grid { grid-template-columns: minmax(0, 1fr); direction: rtl; overflow: visible; }
@@ -377,3 +377,9 @@ strong { font-weight: 700; }
 .columns { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: max-content; align-content: start; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); justify-content: stretch; overflow-x: hidden; overflow-y: auto; padding-bottom: 32px; }
 .lessons { flex-wrap: wrap; }
 @media (max-width: 720px) { .columns { grid-template-columns: minmax(0, 1fr); overflow: visible; } }
+
+/* כל חלקי הנושא בדף אחד: גיליון אחרי גיליון, בגלילה */
+.sheets { display: grid; gap: 40px; align-content: start; padding-bottom: 40vh; scroll-behavior: smooth; }
+.sheets > .sheet { scroll-margin-top: 4px; border-top: 2px solid var(--topic); padding-top: 16px; }
+.sheets > .sheet:first-child { border-top: 0; padding-top: 4px; }
+@media (max-width: 720px) { .sheets { overflow: visible; padding-bottom: 24px; } .sheets > .sheet { scroll-margin-top: 64px; } }

@@ -1,5 +1,5 @@
-// מערך הנושא: רשימת החלקים בטור צד, והחלק הנבחר כגיליון גדול. הכול נערך בלחיצה.
-import { useState, type CSSProperties } from 'react';
+// מערך הנושא: רשימת החלקים בטור צד, וכל החלקים כגיליונות בדף אחד שגוללים בו. הכול נערך בלחיצה.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { actions, uid, type DemoLink, type FileRef, type Item, type Tip } from '../store';
 import { FileDialog, Files } from '../files';
 import { go, readOnly } from '../route';
@@ -69,7 +69,11 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
       </section>
 
       <div className="focus-aside">
-        {part ? <Sheet key={part.id} part={part} index={parts.indexOf(part)} lessons={lessons} lesson={lesson} onRemove={onRemove} /> : (
+        {parts.length ? (
+          <div className="sheets scroll-in">
+            {parts.map((p, i) => <Sheet key={p.id} part={p} index={i} active={p.id === part?.id} lessons={lessons} lesson={lesson} onRemove={onRemove} />)}
+          </div>
+        ) : (
           <section className="sheet empty">
             <h2 className="h2">בנושא הזה עוד אין חלקים.</h2>
             {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
@@ -106,12 +110,15 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
   );
 }
 
-interface SheetProps { part: Item; index: number; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
+interface SheetProps { part: Item; index: number; active: boolean; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
 
-function Sheet({ part, index, lessons, lesson, onRemove }: SheetProps) {
+function Sheet({ part, index, active, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
+  const box = useRef<HTMLElement>(null);
+  // החלק שנבחר ברשימה נגלל למקומו בדף.
+  useEffect(() => { if (active) box.current?.scrollIntoView({ block: 'start', behavior: 'auto' }); }, [active]);
   const [editUrl, setEditUrl] = useState<string | null>(null);
   const [shown, setShown] = useState<FileRef | null>(null);
   const setLinks = (next: DemoLink[]) => actions.patch(part.id, { links: next });
@@ -123,10 +130,10 @@ function Sheet({ part, index, lessons, lesson, onRemove }: SheetProps) {
   };
 
   return (
-    <section className="sheet scroll-in">
+    <section ref={box} className={active ? 'sheet active' : 'sheet'} id={`part-${part.id}`}>
       <header className="sheet-head">
         <span className="num big-n">{two(index + 1)}</span>
-        <Editable className="h1" single value={part.data.title || ''} onChange={(v) => actions.patch(part.id, { title: v })} placeholder="שם החלק" label="שם החלק" readOnly={readOnly} autoFocus={!part.data.title && !readOnly} />
+        <Editable className="h1" single value={part.data.title || ''} onChange={(v) => actions.patch(part.id, { title: v })} placeholder="שם החלק" label="שם החלק" readOnly={readOnly} autoFocus={active && !part.data.title && !readOnly} />
         <div className="tools">
           <Check big done={!!part.data.done} disabled={readOnly} onToggle={() => actions.patch(part.id, { done: !part.data.done })} />
           <IconButton icon="present" label="הקרנת החלק" onClick={() => go({ view: 'present', lesson: lesson.id, part: part.id })} />

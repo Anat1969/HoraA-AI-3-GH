@@ -7,11 +7,14 @@ import { fileUrl, kindOf } from '../files';
 export const DEFAULTS = {
   title: 'AI לאדריכלים',
   note: 'קורס מתקדמים',
-  haiku: 'רעיון אחד\nמסך שמראה אותו\nוטיפ שנשאר',
+  haiku: 'רַעְיוֹן אֶחָד\nמָסָךְ שֶׁמַּרְאֶה אוֹתוֹ\nוְטִיפּ שֶׁנִּשְׁאָר',
   vision: 'ללמד מתוך השלד עצמו: כל חלק הוא רעיון, הדגמה וטיפים.',
   goal: 'לרכז במקום אחד את כל מה שאני מלמדת בשיעור, ולערוך אותו תוך כדי.',
 };
 export const courseText = (course: Item | undefined, key: keyof typeof DEFAULTS) => course?.data[key] ?? DEFAULTS[key];
+
+const HAIKU_SHEET = new CSSStyleSheet();
+HAIKU_SHEET.replaceSync('.haiku { font-family: "Playpen Sans Hebrew", "IBM Plex Sans Hebrew", cursive; font-weight: 300; line-height: 1.9; }');
 
 interface CoverElement extends HTMLElement { config: unknown }
 
@@ -33,7 +36,12 @@ export function Cover({ items, lessons }: { items: Record<string, Item>; lessons
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const apply = () => { el.config = JSON.parse(config); };
+    const apply = () => {
+      el.config = JSON.parse(config);
+      // הייקו בכתב יד עם ניקוד: הרכיב המשותף סגור, ולכן הסגנון נכנס כגיליון מאומץ ששורד ציור מחדש.
+      const root = el.shadowRoot;
+      if (root && !root.adoptedStyleSheets.includes(HAIKU_SHEET)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, HAIKU_SHEET];
+    };
     if (customElements.get('app-cover')) apply(); else void customElements.whenDefined('app-cover').then(apply);
   }, [config]);
 
