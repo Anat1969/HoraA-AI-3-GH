@@ -72,14 +72,14 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
 
       <div className="focus-aside">
         <div className="sheets scroll-in">
-          {parts.map((p, i) => <Sheet key={p.id} part={p} index={i} active={!toolsActive && p.id === part?.id} lessons={lessons} lesson={lesson} onRemove={onRemove} />)}
+          {parts.map((p, i) => <Sheet key={p.id} part={p} index={i} prev={parts[i - 1]} next={parts[i + 1] || lesson} active={!toolsActive && p.id === part?.id} lessons={lessons} lesson={lesson} onRemove={onRemove} />)}
           {!parts.length && (
             <section className="sheet empty">
               <h2 className="h2">בנושא הזה עוד אין חלקים.</h2>
               {!readOnly && <button type="button" className="press btn primary" onClick={() => onAddPart(lesson.id)}><Icon name="plus" size={16} />חלק ראשון</button>}
             </section>
           )}
-          {(!readOnly || hasTools(lesson)) && <Sheet key={`${lesson.id}-tools`} fixed part={lesson} index={parts.length} active={!!toolsActive} lessons={lessons} lesson={lesson} onRemove={onRemove} />}
+          {(!readOnly || hasTools(lesson)) && <Sheet key={`${lesson.id}-tools`} fixed part={lesson} index={parts.length} prev={parts[parts.length - 1]} active={!!toolsActive} lessons={lessons} lesson={lesson} onRemove={onRemove} />}
         </div>
 
         <aside className="index">
@@ -114,9 +114,9 @@ export function Workspace({ lessons, lesson, parts, part, onAddLesson, onAddPart
   );
 }
 
-interface SheetProps { part: Item; index: number; active: boolean; fixed?: boolean; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
+interface SheetProps { part: Item; index: number; prev?: Item; next?: Item; active: boolean; fixed?: boolean; lessons: Item[]; lesson: Item; onRemove: (it: Item) => void }
 
-function Sheet({ part, index, active, fixed, lessons, lesson, onRemove }: SheetProps) {
+function Sheet({ part, index, prev, next, active, fixed, lessons, lesson, onRemove }: SheetProps) {
   const links = part.data.links || [];
   const tips = part.data.tips || [];
   const [draft, setDraft] = useState('');
@@ -127,6 +127,20 @@ function Sheet({ part, index, active, fixed, lessons, lesson, onRemove }: SheetP
   const [shown, setShown] = useState<FileRef | null>(null);
   const setLinks = (next: DemoLink[]) => actions.patch(part.id, { links: next });
   const setTips = (next: Tip[]) => actions.patch(part.id, { tips: next });
+  // חץ על הדגמה: זז בתוך החלק, ובקצה עובר לחלק הסמוך (כולל "כלים לאדריכל").
+  const nameOf = (it: Item) => (it.kind === 'lesson' ? TOOLS.title : it.data.title || 'חלק בלי שם');
+  const moveLink = (n: number, dir: -1 | 1) => {
+    const to = n + dir;
+    if (to >= 0 && to < links.length) {
+      const list = [...links]; [list[n], list[to]] = [list[to], list[n]];
+      return setLinks(list);
+    }
+    const target = dir < 0 ? prev : next;
+    if (!target) return;
+    const theirs = target.data.links || [];
+    actions.patch(target.id, { links: dir < 0 ? [...theirs, links[n]] : [links[n], ...theirs] });
+    setLinks(links.filter((_, k) => k !== n));
+  };
   const addTip = () => {
     if (!draft.trim()) return;
     setTips([...tips, { id: uid(), text: draft.trim() }]);
@@ -172,7 +186,7 @@ function Sheet({ part, index, active, fixed, lessons, lesson, onRemove }: SheetP
       <div className="block demo">
         <h3 className="block-h"><Icon name="demo" />הדגמה</h3>
         <ul className="links">
-          {links.map((l) => {
+          {links.map((l, n) => {
             const { raw, name, href } = linkParts(l);
             const set = (label: string, url: string) => setLinks(links.map((x) => (x.id === l.id ? { ...x, label, url } : x)));
             const editing = !href || editUrl === l.id;
@@ -189,6 +203,12 @@ function Sheet({ part, index, active, fixed, lessons, lesson, onRemove }: SheetP
                 </span>
                 {raw && !href && <span className="hint">הכתובת לא תקינה</span>}
                 {!readOnly && href && !editing && <IconButton icon="pen" label="עריכת הכתובת" onClick={() => setEditUrl(l.id)} />}
+                {!readOnly && (
+                  <span className="reorder">
+                    <IconButton className="mini" icon="up" label={n > 0 ? 'ההדגמה מוקדם יותר' : prev ? `העברה לחלק הקודם: ${nameOf(prev)}` : 'ההדגמה מוקדם יותר'} disabled={n === 0 && !prev} onClick={() => moveLink(n, -1)} />
+                    <IconButton className="mini" icon="down" label={n < links.length - 1 ? 'ההדגמה מאוחר יותר' : next ? `העברה לחלק הבא: ${nameOf(next)}` : 'ההדגמה מאוחר יותר'} disabled={n === links.length - 1 && !next} onClick={() => moveLink(n, 1)} />
+                  </span>
+                )}
                 {!readOnly && <IconButton icon="trash" label="מחיקת ההדגמה" onClick={() => setLinks(links.filter((x) => x.id !== l.id))} />}
               </li>
             );

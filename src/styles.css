@@ -402,3 +402,7 @@ strong { font-weight: 700; }
 
 /* שמות האפליקציות מתחת לכל חלק ברשימה שבצד */
 .rows > li > .tool-names { grid-column: 1 / -1; padding-inline-start: 40px; }
+
+/* חיצים על הדגמה: הזזה בתוך החלק ומעבר לחלק סמוך */
+.link.has-thumb:not(.file) { grid-template-columns: 144px minmax(0, 1fr) auto auto auto; }
+@media (max-width: 720px) { .link.has-thumb:not(.file) { grid-template-columns: 96px minmax(0, 1fr) auto auto auto; } }

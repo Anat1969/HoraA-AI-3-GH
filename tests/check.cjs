@@ -151,6 +151,11 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.fill('.sheet.fixed [aria-label="שם ההדגמה"]', 'בדיקה: כלי');
   await p.keyboard.press('Tab');
   ok((await p.locator('.index .rows .tool-names').innerText()).includes('בדיקה: כלי'), 'כלים לאדריכל מופיע עם שאר החלקים, עם שם הכלי');
+  // חץ למעלה על הכלי היחיד מעביר אותו לחלק שלפני, וחץ למטה מחזיר אותו.
+  await p.click('.sheet.fixed .link .reorder button >> nth=0');
+  ok((await p.locator('.sheet.fixed .link').count()) === 0 && (await p.locator('.sheets > .sheet:not(.fixed) >> nth=-1').locator('.link:not(.file)').count()) === 1, 'חץ מעביר הדגמה לחלק הקודם');
+  await p.click('.sheets > .sheet:not(.fixed) >> nth=-1 >> .link:not(.file) .reorder button >> nth=1');
+  ok((await p.locator('.sheet.fixed .link:not(.file)').count()) === 1, 'וחץ הפוך מחזיר אותה');
   await p.locator('.index').screenshot({ path: path.join(__dirname, 'shots', `${p.viewportSize().width}-tools.png`) });
   await p.click('.index .tools-row');
   ok((await p.locator('.sheet.fixed.active').count()) === 1, 'לחיצה ברשימה מובילה לכלים לאדריכל');
