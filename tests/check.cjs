@@ -58,6 +58,14 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'כריכה: מסך אחד בלי גלילה');
   ok(await p.evaluate(() => !!document.querySelector('app-cover').shadowRoot.querySelector('a[href="#/open"], [data-open]')), 'כריכה: כפתור פתיחה');
   await p.mouse.move(700, 880); await p.waitForTimeout(6000); await p.screenshot({ path: path.join(SHOTS, '1440-cover.png') });
+  // סרטון ההיכרות בכריכה: קטן, ועם הגדלה
+  ok((await p.locator('.intro-video video').count()) === 1, 'כריכה: סרטון היכרות קטן');
+  await p.click('.intro-video [aria-label="הגדלת הסרטון"]');
+  await p.waitForSelector('.dialog.viewer video');
+  ok(true, 'הגדלה פותחת את הסרטון בחלון גדול');
+  await p.keyboard.press('Escape');
+  ok((await p.locator('.dialog.viewer').count()) === 0, 'Escape סוגר את הסרטון הגדול');
+  await p.screenshot({ path: path.join(SHOTS, `${p.viewportSize().width}-cover-video.png`) });
   await p.goto(BASE + '/#/open');
   await p.waitForSelector('.page-card');
   ok((await p.locator('.page-card').count()) === 4, 'פתיחה: מפת ארבעת הדפים');

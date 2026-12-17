@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { children, COURSE_ID, type Item } from '../store';
 import { fillOf, topicColor } from '../ui';
 import { fileUrl, kindOf } from '../files';
+import { IntroVideo } from '../intro';
 
 export const DEFAULTS = {
   title: 'AI לאדריכלים',
@@ -89,6 +90,7 @@ export function Cover({ items, lessons }: { items: Record<string, Item>; lessons
         </div>
       {/* @ts-expect-error רכיב משותף */}
       </app-cover>
+      <IntroVideo />
     </main>
   );
 }
