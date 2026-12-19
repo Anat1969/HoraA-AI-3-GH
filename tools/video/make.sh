@@ -8,7 +8,26 @@ BASE="${BASE:-https://horaa-ai-3-gh.vercel.app/?view=1#/}"
 TMP="$(mktemp -d)"
 cp intro.script.json "$TMP/script.json"
 if [ -n "${TTS_TOKEN:-}" ]; then
-  cp tts-gemini.py tts.py   # demo.cjs קורא ל-tts.py שלידו
+  # demo.cjs קורא ל-tts.py שלידו. עטיפה עם מטמון קבוע ועם ניסיונות חוזרים ארוכים: המכסה של Gemini לא יציבה,
+  # ומשפט שהופק נשמר, כך שגם הרצה שנכשלה באמצע מתקדמת. הטוקן רק במשתנה סביבה, לא בריפו.
+  cp tts-gemini.py tts_core.py
+  cat > tts.py <<'PY'
+import hashlib, os, shutil, subprocess, sys, time
+voice, out, text = sys.argv[1:4]
+rate = sys.argv[4] if len(sys.argv) > 4 else '+0%'
+cache = os.environ.get('TTS_CACHE', os.path.expanduser('~/.cache/horaa-tts')); os.makedirs(cache, exist_ok=True)
+key = hashlib.sha1((voice + os.environ.get('TTS_STYLE', '') + os.environ.get('TTS_TEMPO', '') + text).encode()).hexdigest()
+f = os.path.join(cache, key + '.mp3')
+if not (os.path.exists(f) and os.path.getsize(f) > 1000):
+    here = os.path.dirname(os.path.abspath(__file__))
+    for i in range(int(os.environ.get('TTS_ROUNDS', '30'))):
+        r = subprocess.run(['python3', '-I', os.path.join(here, 'tts_core.py'), voice, f, text, rate], capture_output=True)
+        if r.returncode == 0 and os.path.exists(f) and os.path.getsize(f) > 1000: break
+        time.sleep(20)
+    else:
+        sys.exit('tts: quota still blocked')
+shutil.copy(f, out)
+PY
   export TTS_STYLE="${TTS_STYLE:-קראי בעברית, בקול נלהב ומתרגש, חם וטבעי לגמרי, כמו אדריכלית שמספרת בהתרגשות אמיתית על משהו שבנתה ומאמינה בו. אנרגיה גבוהה וחיוך בקול, אבל בלי צעקה ובלי פאתוס של פרסומת. קצב זורם וחי:}"
   export TTS_TEMPO=1.2
   python3 - "$TMP/script.json" <<'PY'
@@ -29,6 +48,6 @@ else
 fi
 mkdir -p ../../public
 cp "$TMP/final.mp4" ../../public/intro.mp4
-# תמונת השער: פריים צבעוני של מפת הקורס (שנייה 10.5), לא כרטיס הפתיחה
-ffmpeg -loglevel error -y -ss 10.5 -i "$TMP/final.mp4" -frames:v 1 -q:v 3 ../../public/intro-poster.jpg
+# תמונת השער: פריים צבעוני של מפת הקורס (שנייה 28), לא כרטיס הפתיחה
+ffmpeg -loglevel error -y -ss 28 -i "$TMP/final.mp4" -frames:v 1 -q:v 3 ../../public/intro-poster.jpg
 ls -l ../../public/intro.mp4 ../../public/intro-poster.jpg
