@@ -2,3 +2,5 @@ node_modules
 dist
 tests/shots
 .vercel
+tools/video/tts.py
+tools/video/tts_core.py
