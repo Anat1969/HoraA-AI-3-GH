@@ -130,6 +130,19 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'מערך: בגודל המסך, בלי גלילת דף');
   await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-work.png') });
 
+  // סילבוס: שיוך נושא למפגש, ומעבר ממנו לנושא
+  await p.click('.tabs .tab >> nth=1');
+  await p.waitForSelector('.syl-head');
+  await p.locator('.syl-ctl .btn', { hasText: 'הכול' }).click();
+  await p.locator('.syl-meet >> nth=0').locator('.add').click();
+  await p.locator('.syl-meet >> nth=0').locator('.topic-chip >> nth=0').click();
+  await p.locator('.syl-meet >> nth=0').locator('.add').click();
+  ok((await p.locator('.syl-meet >> nth=0').locator('.topic-chip').count()) === 1, 'סילבוס: נושא שויך למפגש 1');
+  ok((await p.locator('.syl-meet >> nth=2').locator('.syl-topics').count()) === 0, 'סילבוס: אין שיוך במפגשים של דור');
+  await p.screenshot({ path: path.join(SHOTS, '1440-syllabus-topics.png') });
+  await p.locator('.syl-meet >> nth=0').locator('.topic-chip').click();
+  await p.waitForSelector('.sheet');
+  ok(/#\/l\//.test(await p.evaluate(() => location.hash)), 'סילבוס: לחיצה על נושא מובילה למערך שלו');
   await p.click('.tabs .tab >> nth=2');
   await p.waitForSelector('.columns .col');
   ok((await p.locator('.counts').innerText()).includes('בלי הדגמה'), 'המפה מחשבת מה חסר');

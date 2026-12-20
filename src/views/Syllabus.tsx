@@ -1,7 +1,9 @@
 // הסילבוס הכולל של הקורס, מוצג בשלבים בפתיחת הקורס.
 // התוכן הועתק מילה במילה מהמסמך של ענת (20.12.2026), והוא החריג היחיד לכלל "הקוד מכיל רק טקסט של ממשק".
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { Icon } from '../ui';
+import { Icon, two, topicColor, topicIcon } from '../ui';
+import { actions, type Item } from '../store';
+import { go, readOnly } from '../route';
 
 const DOR = 'אדר׳ דור נצר';
 const ANAT = 'אדר׳ ענת שטיבלמן';
@@ -15,8 +17,9 @@ const TEACHERS = [DOR, ANAT];
 const COLOR: Record<string, string> = { [ANAT]: '#7a1f2b', [DOR]: '#1f5fa8' };
 const LAST = 2 + MEETINGS.length; // 0 כותרת, 1 מנחים, 2 עד 5 מפגשים, 6 התמונה כולה
 
-export function Syllabus() {
+export function Syllabus({ lessons }: { lessons: Item[] }) {
   const [step, setStep] = useState(0);
+  const [pick, setPick] = useState(-1); // המפגש שמשייכים לו נושאים עכשיו
   const move = useCallback((d: number) => setStep((s) => Math.max(0, Math.min(LAST, s + d))), []);
 
   useEffect(() => {
@@ -74,6 +77,30 @@ export function Syllabus() {
                 <h3>{m.title}</h3>
                 <p className="syl-by"><b>{m.by}</b><span className="num">{m.date}</span>{m.day && <span>{m.day}</span>}</p>
                 <p className="syl-text">{m.text}</p>
+                {m.by === ANAT && (() => {
+                  const mine = lessons.map((l, k) => ({ l, k })).filter((x) => x.l.data.meeting === i + 1);
+                  const picking = pick === i && !readOnly;
+                  if (!mine.length && readOnly) return null;
+                  return (
+                    <div className="syl-topics">
+                      <span className="label">{picking ? 'לחיצה על נושא משייכת אותו למפגש' : 'הנושאים במפגש'}</span>
+                      <div className="syl-chips">
+                        {(picking ? lessons.map((l, k) => ({ l, k })) : mine).map(({ l, k }) => (
+                          <button key={l.id} type="button" className="press chip topic-chip" style={{ '--topic': topicColor(l, k) } as CSSProperties}
+                            aria-pressed={picking ? l.data.meeting === i + 1 : undefined}
+                            title={picking ? 'שיוך למפגש' : 'מעבר לנושא'}
+                            onClick={() => (picking ? actions.patch(l.id, { meeting: l.data.meeting === i + 1 ? 0 : i + 1 }) : go({ view: 'work', lesson: l.id }))}>
+                            <Icon name={topicIcon(l)} size={15} />
+                            <span className="num">{two(k + 1)}</span>
+                            <span className="chip-t">{l.data.title || 'נושא בלי שם'}</span>
+                          </button>
+                        ))}
+                        {!picking && !mine.length && <span className="hint">עוד לא שויכו נושאים</span>}
+                        {!readOnly && <button type="button" className="press add" aria-pressed={picking} onClick={() => setPick(picking ? -1 : i)}>{picking ? 'סיום' : 'שיוך נושאים'}</button>}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </li>
           ))}

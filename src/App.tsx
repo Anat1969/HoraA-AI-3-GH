@@ -127,7 +127,7 @@ export default function App() {
       ) : route.view === 'open' ? (
         <Open items={st.items} lessons={lessons} />
       ) : route.view === 'syllabus' ? (
-        <Syllabus />
+        <Syllabus lessons={lessons} />
       ) : route.view === 'map' || !lesson ? (
         <CourseMap items={st.items} lessons={lessons} loaded={st.loaded} onAddLesson={addLesson} onAddPart={addPart} />
       ) : (
