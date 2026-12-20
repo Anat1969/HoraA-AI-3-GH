@@ -66,6 +66,19 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   await p.keyboard.press('Escape');
   ok((await p.locator('.dialog.viewer').count()) === 0, 'Escape סוגר את הסרטון הגדול');
   await p.screenshot({ path: path.join(SHOTS, `${p.viewportSize().width}-cover-video.png`) });
+  // סילבוס: כפתור בסרגל, מוצג בשלבים, והמסמך המקורי מצורף
+  await p.goto(BASE + '/#/syllabus');
+  await p.waitForSelector('.syl-head');
+  ok((await p.locator('.tabs .tab', { hasText: 'סילבוס' }).count()) === 1, 'סילבוס: כפתור בסרגל הראשי');
+  ok((await p.locator('.syl-meet[data-on="true"]').count()) === 0, 'סילבוס: נפתח בכותרת בלבד');
+  for (let k = 0; k < 3; k++) await p.locator('.syl-ctl .primary').click();
+  ok((await p.locator('.syl-meet[data-on="true"]').count()) === 2, 'סילבוס: "הבא" חושף מפגש אחר מפגש');
+  await p.locator('.syl-ctl .btn', { hasText: 'הכול' }).click();
+  ok((await p.locator('.syl-meet[data-on="true"]').count()) === 4, 'סילבוס: ארבעה מפגשים');
+  ok((await p.locator('.syl-src[href="/syllabus-source.jpg"]').count()) === 1, 'סילבוס: המסמך המקורי מצורף');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'סילבוס: בלי גלילה אופקית');
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: path.join(SHOTS, `${p.viewportSize().width}-syllabus.png`), fullPage: true });
   await p.goto(BASE + '/#/open');
   await p.waitForSelector('.page-card');
   ok((await p.locator('.page-card').count()) === 4, 'פתיחה: מפת ארבעת הדפים');
@@ -117,7 +130,7 @@ const settle = (page) => page.waitForFunction(() => !document.querySelector('.sa
   ok(await p.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), 'מערך: בגודל המסך, בלי גלילת דף');
   await p.mouse.move(700, 880); await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, '1440-work.png') });
 
-  await p.click('.tabs .tab >> nth=1');
+  await p.click('.tabs .tab >> nth=2');
   await p.waitForSelector('.columns .col');
   ok((await p.locator('.counts').innerText()).includes('בלי הדגמה'), 'המפה מחשבת מה חסר');
   await p.click('.columns .check >> nth=0');

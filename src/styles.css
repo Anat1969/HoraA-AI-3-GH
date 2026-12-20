@@ -413,3 +413,51 @@ strong { font-weight: 700; }
 .intro-video .icon-btn { position: absolute; top: 6px; inset-inline-end: 6px; background: rgba(255, 255, 255, .92); }
 .intro-video figcaption { font-size: 13px; color: var(--ink-soft); padding: 6px 10px 8px; }
 @media (max-width: 900px) { .intro-video { position: static; width: min(100%, 340px); margin: 8px auto 24px; } }
+
+/* הסילבוס הכולל: מוצג בשלבים. מה שעוד לא הוצג שומר על מקומו, כדי שהדף לא יקפוץ. */
+.app-main.syl { grid-template-rows: auto minmax(0, 1fr); overflow: auto; }
+.syl-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.syl-ctl { display: flex; align-items: center; gap: 8px; }
+.syl-count { color: var(--ink-mute); font-size: 14px; margin-inline-end: 4px; }
+.syl-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); grid-template-areas: "head list" "teach list" "foot list"; gap: 24px 48px; align-content: start; max-width: 1360px; width: 100%; margin: 0 auto; }
+.syl-head { grid-area: head; display: grid; gap: 8px; animation: syl-in .7s ease both; }
+.syl-over { font-family: var(--head); font-size: var(--fs-h3); font-weight: 400; }
+.syl-en { justify-self: start; font-family: var(--numf); font-weight: 700; font-size: clamp(20px, 2.45vw, 36px); white-space: nowrap; max-width: 100%; letter-spacing: .02em; line-height: 1.1; background: var(--marker); padding: 8px 16px; margin: 4px 0; text-align: left; box-shadow: var(--shadow-1); }
+.syl-he { font-family: var(--head); font-weight: 300; font-size: var(--fs-h1); line-height: 1.1; }
+.syl-sub { font-size: var(--fs-h3); color: var(--ink-soft); }
+.syl-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.syl-meta span { background: var(--rule-soft); padding: 4px 10px; font-size: 14px; color: var(--ink-soft); }
+.syl-teachers { grid-area: teach; display: grid; gap: 8px; }
+.syl-tgrid { display: grid; gap: 12px; }
+.syl-teacher { border-inline-start: 6px solid var(--who); background: #fff; box-shadow: var(--shadow-1); padding: 12px 16px; display: grid; gap: 4px; }
+.syl-teacher h2 { font-family: var(--head); font-weight: 400; font-size: var(--fs-h2); }
+.syl-tm { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; color: var(--ink-soft); font-size: 15px; }
+.syl-list { grid-area: list; display: grid; gap: 12px; align-content: start; }
+.syl-meet { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; padding: 16px; background: #fff; box-shadow: var(--shadow-1); border-top: 3px solid var(--who); }
+.syl-n { width: 56px; height: 56px; display: grid; place-items: center; background: var(--marker); font-size: 30px; font-weight: 700; }
+.syl-mt { display: grid; gap: 4px; }
+.syl-kick { font-family: var(--mono); font-size: 13px; letter-spacing: .04em; color: var(--who); font-weight: 500; }
+.syl-meet h3 { font-family: var(--head); font-weight: 500; font-size: 22px; line-height: 1.25; }
+.syl-by { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 15px; color: var(--ink-soft); }
+.syl-by b { font-weight: 600; color: var(--who); }
+.syl-text { font-size: 16px; line-height: 1.55; }
+.syl-foot { grid-area: foot; display: grid; gap: 12px; justify-items: start; font-size: 14px; color: var(--ink-mute); }
+.syl-src { display: inline-flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; font-size: 14px; }
+.syl-src img { width: 56px; height: 79px; object-fit: cover; object-position: top; display: block; }
+.syl-src span { display: inline-flex; align-items: center; gap: 6px; }
+.syl [data-on] { transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1), box-shadow .4s ease; }
+.syl [data-on="false"] { opacity: 0; transform: translateY(18px); pointer-events: none; }
+.syl-teachers[data-on="true"] .syl-teacher { animation: syl-in .6s ease both; animation-delay: var(--d); }
+.syl-meet[data-focus="true"] { box-shadow: var(--shadow-2); transform: scale(1.015); }
+.syl-meet[data-on="true"][data-dim="true"] { opacity: .45; }
+.syl-meet[data-focus="true"] .syl-n { animation: syl-pop .5s ease both; }
+@keyframes syl-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes syl-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (max-width: 900px) {
+  .syl-body { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "teach" "list" "foot"; gap: 20px; }
+  .syl-meet { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .syl-n { width: 40px; height: 40px; font-size: 22px; }
+  .syl-he { font-size: 32px; }
+  .syl-en { font-size: clamp(18px, 6.2vw, 34px); }
+}
+@media (prefers-reduced-motion: reduce) { .syl [data-on], .syl-head, .syl-teacher, .syl-n { transition: none; animation: none; } }

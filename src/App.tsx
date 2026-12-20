@@ -8,6 +8,7 @@ import { Present } from './views/Present';
 import { Trash } from './views/Trash';
 import { Cover } from './views/Cover';
 import { Open } from './views/Open';
+import { Syllabus } from './views/Syllabus';
 
 declare const __COMMIT__: string;
 const SESSION = 'https://claude.ai/code/session_018qeN199oZVyz4X47zbUsny';
@@ -106,6 +107,7 @@ export default function App() {
           </a>
           <nav className="tabs" aria-label="תצוגות">
             {tab('open', 'idea', 'פתיחה')}
+            {tab('syllabus', 'doc', 'סילבוס')}
             {tab('map', 'map', 'מפת הקורס')}
             {tab('work', 'sheet', 'מערך הנושא', !lesson)}
             {tab('present', 'present', 'הקרנה', !part)}
@@ -124,6 +126,8 @@ export default function App() {
         <Cover items={st.items} lessons={lessons} />
       ) : route.view === 'open' ? (
         <Open items={st.items} lessons={lessons} />
+      ) : route.view === 'syllabus' ? (
+        <Syllabus />
       ) : route.view === 'map' || !lesson ? (
         <CourseMap items={st.items} lessons={lessons} loaded={st.loaded} onAddLesson={addLesson} onAddPart={addPart} />
       ) : (
